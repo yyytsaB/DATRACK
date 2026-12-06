@@ -31,11 +31,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,10 +44,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -59,50 +58,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadpredictor.domain.model.DualSimTimeline
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.DarkOutlineVariant
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintGlow
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.MintPrimaryContainer
-import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PaceOnTrack
-import com.loadpredictor.presentation.theme.PaceOnTrackContainer
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.SurfaceLayer2
-import com.loadpredictor.presentation.theme.SurfaceRecessed
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
+import com.loadpredictor.presentation.theme.getDataProgressColor
+import com.loadpredictor.presentation.tools.ToolActionRow
 import com.loadpredictor.presentation.tools.ToolPrimary
 import com.loadpredictor.presentation.tools.ToolSecondary
 import com.loadpredictor.presentation.tools.ToolSheet
+import com.loadpredictor.util.DataFormatter
 
-/**
- * Screen for viewing, switching, adding, editing, and deleting tracked promos.
- *
- * Matches Panel 3 of the reference design:
- * - Recessed top guidance callout
- * - Midnight purple gradient Active Tracking Context card with dual metrics
- * - Layered dark promo cards with mint radio selection
- * - Glowing mint Floating Action Button
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PromoManagementScreen(
     viewModel: PromoViewModel,
     onNavigateBack: (() -> Unit)? = null
 ) {
+    val colors = DatrackTheme.colors
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var carrierPromo by remember { mutableStateOf<Promo?>(null) }
-    val context=androidx.compose.ui.platform.LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var pendingDelete by remember { mutableStateOf<Promo?>(null) }
-    var showAddDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var promoToEdit by remember { mutableStateOf<Promo?>(null) }
-    var selectedSimFilter by remember { mutableStateOf<SimSlot?>(null) } // null = All SIMs
+    var selectedSimFilter by remember { mutableStateOf<SimSlot?>(null) }
 
     val filteredPromos = remember(uiState.promos, selectedSimFilter) {
         if (selectedSimFilter == null) {
@@ -116,7 +94,7 @@ fun PromoManagementScreen(
     }
 
     Scaffold(
-        containerColor = DarkBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -124,7 +102,7 @@ fun PromoManagementScreen(
                         text = "Promos",
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = TextHighEmphasis
+                        color = colors.textHigh
                     )
                 },
                 navigationIcon = {
@@ -133,34 +111,29 @@ fun PromoManagementScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = TextHighEmphasis
+                                tint = colors.textHigh
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkBackground,
-                    titleContentColor = TextHighEmphasis
+                    containerColor = colors.background,
+                    titleContentColor = colors.textHigh
                 )
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = MintPrimary,
-                contentColor = MintOnPrimary,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.shadow(
-                    elevation = 8.dp,
-                    shape = RoundedCornerShape(16.dp),
-                    spotColor = MintGlow,
-                    ambientColor = MintGlow
-                )
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary,
+                shape = RoundedCornerShape(14.dp),
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Add Promo",
-                    tint = MintOnPrimary,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -173,8 +146,8 @@ fun PromoManagementScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            uiState.errorMessage?.let { message -> item { Text(message, color = PaceCritical) } }
-            // SIM 1 / SIM 2 Filter Segmented Buttons (Matching tab/pill style in preview (4))
+            uiState.errorMessage?.let { message -> item { Text(message, color = colors.paceCritical) } }
+
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -190,8 +163,8 @@ fun PromoManagementScreen(
                         val isSelected = selectedSimFilter == slot
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) MintPrimaryContainer else SurfaceLayer2,
-                            border = if (isSelected) BorderStroke(1.dp, MintPrimary) else null,
+                            color = if (isSelected) colors.primaryContainer else colors.surface2,
+                            border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outline),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
@@ -206,7 +179,7 @@ fun PromoManagementScreen(
                                     text = title,
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MintPrimary else TextMediumEmphasis
+                                    color = if (isSelected) colors.onPrimaryContainer else colors.textMedium
                                 )
                             }
                         }
@@ -214,12 +187,11 @@ fun PromoManagementScreen(
                 }
             }
 
-            // Informative sample disclaimer callout
             item {
                 Surface(
-                    color = SurfaceRecessed,
+                    color = colors.surfaceRecessed,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, DarkOutlineVariant),
+                    border = BorderStroke(1.dp, colors.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -230,7 +202,7 @@ fun PromoManagementScreen(
                             modifier = Modifier
                                 .size(28.dp)
                                 .background(
-                                    color = SurfaceLayer1,
+                                    color = colors.surface1,
                                     shape = RoundedCornerShape(8.dp)
                                 ),
                             contentAlignment = Alignment.Center
@@ -238,7 +210,7 @@ fun PromoManagementScreen(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = MintPrimary,
+                                tint = colors.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -246,7 +218,7 @@ fun PromoManagementScreen(
                         Text(
                             text = "Presets reflect illustrative open-access allowances across Smart, Globe, DITO, TM, and GOMO. App-restricted bonus pools are excluded.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextMediumEmphasis,
+                            color = colors.textMedium,
                             lineHeight = 18.sp
                         )
                     }
@@ -264,7 +236,7 @@ fun PromoManagementScreen(
                     text = "Saved Promos (${filteredPromos.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = TextHighEmphasis
+                    color = colors.textHigh
                 )
             }
 
@@ -272,9 +244,9 @@ fun PromoManagementScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, BorderHighlight)
+                        colors = CardDefaults.cardColors(containerColor = colors.surface1),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, colors.outline)
                     ) {
                         Column(
                             modifier = Modifier
@@ -286,13 +258,13 @@ fun PromoManagementScreen(
                                 text = if (selectedSimFilter != null) "No promos for this SIM slot." else "No promos configured yet.",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = TextHighEmphasis
+                                color = colors.textHigh
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Tap the + button below to add your active mobile data promo.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextMediumEmphasis
+                                color = colors.textMedium
                             )
                         }
                     }
@@ -307,15 +279,22 @@ fun PromoManagementScreen(
                         onSelectActive = { viewModel.selectActivePromo(promo.id) },
                         onEdit = { promoToEdit = promo },
                         onDelete = { pendingDelete = promo },
-                        onCarrierCheck = { carrierPromo=promo }
+                        onCarrierCheck = { carrierPromo = promo }
                     )
                 }
             }
         }
 
-        carrierPromo?.let {promo->com.loadpredictor.presentation.tools.CarrierBalanceDialog(promo,onChanged={
-            com.loadpredictor.worker.WorkManagerScheduler.enqueueImmediateSync(context,"carrier_correction")
-        },onDismiss={carrierPromo=null})}
+        carrierPromo?.let { promo ->
+            com.loadpredictor.presentation.tools.CarrierBalanceDialog(
+                promo = promo,
+                onChanged = {
+                    com.loadpredictor.worker.WorkManagerScheduler.enqueueImmediateSync(context, "carrier_correction")
+                },
+                onDismiss = { carrierPromo = null }
+            )
+        }
+
         pendingDelete?.let { promo ->
             ToolSheet(
                 title = "Delete ${promo.name}?",
@@ -339,6 +318,7 @@ fun PromoManagementScreen(
                 }
             ) {}
         }
+
         if (showAddDialog || promoToEdit != null) {
             PromoEntryDialog(
                 promoToEdit = promoToEdit,
@@ -380,7 +360,12 @@ fun PromoItemCard(
     onDelete: () -> Unit,
     onCarrierCheck: () -> Unit = {}
 ) {
-    val dateSubtitle = if (promo.isExpired(System.currentTimeMillis())) "Expired • allowance no longer available" else formatPromoDateRange(promo)
+    val colors = DatrackTheme.colors
+    val dateSubtitle = if (promo.isExpired(System.currentTimeMillis())) {
+        "Expired • allowance no longer available"
+    } else {
+        formatPromoDateRange(promo)
+    }
     val totalBytes = promo.totalAllowanceBytes
     val remainingBytes = if (isActive && activeForecast != null) {
         activeForecast.dataRemainingBytes
@@ -392,7 +377,7 @@ fun PromoItemCard(
     } else {
         0f
     }
-    val dataPair = com.loadpredictor.util.DataFormatter.formatDataPair(
+    val dataPair = DataFormatter.formatDataPair(
         remainingBytes = remainingBytes,
         totalAllowanceBytes = totalBytes
     )
@@ -402,21 +387,20 @@ fun PromoItemCard(
             .fillMaxWidth()
             .semantics { stateDescription = if (isActive) "Active promo" else "Inactive promo" }
             .clickable(onClick = onSelectActive),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) SurfaceLayer2 else SurfaceLayer1
+            containerColor = if (isActive) colors.surface2 else colors.surface1
         ),
         border = BorderStroke(
             1.dp,
-            if (isActive) MintPrimary.copy(alpha = 0.5f) else BorderHighlight
+            if (isActive) colors.primary else colors.outline
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp)
+                .padding(16.dp)
         ) {
-            // Row 1: Promo Name & SIM tag on Left, Active / Inactive pill on Right
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -430,19 +414,20 @@ fun PromoItemCard(
                         text = promo.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextHighEmphasis,
+                        color = colors.textHigh,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = SurfaceRecessed,
-                        border = BorderStroke(1.dp, DarkOutlineVariant)
+                        color = colors.simBadgeContainer,
+                        border = BorderStroke(1.dp, colors.simBadgeBorder)
                     ) {
                         Text(
                             text = if (promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2",
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextMediumEmphasis,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = colors.simBadgeText,
                             fontSize = 10.sp,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
@@ -452,13 +437,13 @@ fun PromoItemCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isActive) PaceOnTrackContainer else SurfaceRecessed,
-                    border = if (isActive) null else BorderStroke(1.dp, DarkOutlineVariant)
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isActive) colors.paceOnTrackContainer else colors.surfaceRecessed,
+                    border = if (isActive) null else BorderStroke(1.dp, colors.outline)
                 ) {
                     Text(
                         text = if (isActive) "Active" else "Set Active",
-                        color = if (isActive) PaceOnTrack else TextMediumEmphasis,
+                        color = if (isActive) colors.paceOnTrackText else colors.textMedium,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -466,7 +451,6 @@ fun PromoItemCard(
                 }
             }
 
-            // Row 2: Validity range on Left, 48dp Edit & Delete IconButtons on Right
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -475,7 +459,7 @@ fun PromoItemCard(
                 Text(
                     text = dateSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextMediumEmphasis,
+                    color = colors.textMedium,
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -488,7 +472,7 @@ fun PromoItemCard(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit Promo",
-                            tint = MintPrimary.copy(alpha = 0.85f),
+                            tint = colors.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -500,7 +484,7 @@ fun PromoItemCard(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete Promo",
-                            tint = PaceCritical.copy(alpha = 0.85f),
+                            tint = colors.paceCritical,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -509,27 +493,36 @@ fun PromoItemCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            if(isActive && !promo.isExpired(System.currentTimeMillis())) {
-                com.loadpredictor.presentation.tools.ToolActionRow("Check carrier balance",icon=Icons.AutoMirrored.Filled.CompareArrows,onClick=onCarrierCheck)
-                promo.correctionAt?.let { Text("Carrier baseline · ${com.loadpredictor.util.DataFormatter.formatDate(it)}",style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis) }
+            if (isActive && !promo.isExpired(System.currentTimeMillis())) {
+                ToolActionRow(
+                    title = "Check carrier balance",
+                    icon = Icons.AutoMirrored.Filled.CompareArrows,
+                    onClick = onCarrierCheck
+                )
+                promo.correctionAt?.let {
+                    Text(
+                        text = "Carrier baseline · ${DataFormatter.formatDate(it)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMedium
+                    )
+                }
             }
-            // Progress Bar and Metric Row
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Horizontal linear bar
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(6.dp)
-                        .background(DarkLinearTrack, RoundedCornerShape(3.dp))
+                        .background(colors.linearTrack, RoundedCornerShape(3.dp))
                 ) {
                     if (remainingRatio > 0f) {
                         val barColor = if (isActive) {
-                            com.loadpredictor.presentation.theme.getDataProgressColor(remainingRatio)
+                            getDataProgressColor(remainingRatio, isDarkTheme = colors.isDark)
                         } else {
-                            TextLowEmphasis
+                            colors.textLow
                         }
                         Box(
                             modifier = Modifier
@@ -542,12 +535,11 @@ fun PromoItemCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Metric text
                 Text(
                     text = "${dataPair.remainingFormatted} / ${dataPair.totalFormatted}",
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = DmMonoFontFamily,
-                    color = TextMediumEmphasis,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.textMedium,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -556,9 +548,7 @@ fun PromoItemCard(
             if (!isActive) {
                 Spacer(modifier = Modifier.height(6.dp))
                 val snapshotText = when {
-                    promo.lastSyncTimestamp > 0L -> {
-                        "Snapshot as of ${com.loadpredictor.util.DataFormatter.formatDate(promo.lastSyncTimestamp)}"
-                    }
+                    promo.lastSyncTimestamp > 0L -> "Snapshot as of ${DataFormatter.formatDate(promo.lastSyncTimestamp)}"
                     promo.initialUsageOffsetBytes > 0L -> "Initial baseline snapshot"
                     else -> "Not yet tracked"
                 }
@@ -569,7 +559,7 @@ fun PromoItemCard(
                     Text(
                         text = snapshotText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextMediumEmphasis.copy(alpha = 0.6f),
+                        color = colors.textLow,
                         fontSize = 10.sp
                     )
                 }
@@ -579,5 +569,5 @@ fun PromoItemCard(
 }
 
 private fun formatPromoDateRange(promo: Promo): String {
-    return com.loadpredictor.util.DataFormatter.formatDateRange(promo.startTimestamp, promo.expirationTimestamp)
+    return DataFormatter.formatDateRange(promo.startTimestamp, promo.expirationTimestamp)
 }

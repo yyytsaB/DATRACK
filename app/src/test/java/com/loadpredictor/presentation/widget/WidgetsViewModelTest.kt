@@ -36,12 +36,12 @@ class WidgetsViewModelTest {
 
     private var pinSupported = true
     private var pinAccepted = true
-    private var pinRequestCount = 0
+    private val pinnedTypes = mutableListOf<DatrackWidgetType>()
     private val fakePinController = object : WidgetPinController {
         override fun isPinSupported(): Boolean = pinSupported
-        override fun requestPinWidget(): Boolean {
+        override fun requestPinWidget(type: DatrackWidgetType): Boolean {
             if (!pinSupported) return false
-            pinRequestCount++
+            pinnedTypes.add(type)
             return pinAccepted
         }
     }
@@ -76,7 +76,7 @@ class WidgetsViewModelTest {
         Dispatchers.setMain(testDispatcher)
         pinSupported = true
         pinAccepted = true
-        pinRequestCount = 0
+        pinnedTypes.clear()
         every { getActiveBurnForecastUseCase() } returns forecastFlow
         every { getActivePromoUseCase() } returns promoFlow
     }
@@ -133,15 +133,25 @@ class WidgetsViewModelTest {
     }
 
     @Test
-    fun `requestPinWidget dispatches request to controller when supported`() {
+    fun `requestPinWidget dispatches requested widget types to controller`() {
         pinSupported = true
         pinAccepted = true
 
         val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
-        val result = viewModel.requestPinWidget()
+        assertTrue(viewModel.requestPinWidget())
+        assertTrue(viewModel.requestPinWidget(DatrackWidgetType.WIDE_4X1))
+        assertTrue(viewModel.requestPinWidget(DatrackWidgetType.COMPACT_2X1))
+        assertTrue(viewModel.requestPinWidget(DatrackWidgetType.CARD_4X2))
 
-        assertTrue(result)
-        assertEquals(1, pinRequestCount)
+        assertEquals(
+            listOf(
+                DatrackWidgetType.WIDE_4X1,
+                DatrackWidgetType.WIDE_4X1,
+                DatrackWidgetType.COMPACT_2X1,
+                DatrackWidgetType.CARD_4X2
+            ),
+            pinnedTypes
+        )
     }
 
     @Test
@@ -149,10 +159,10 @@ class WidgetsViewModelTest {
         pinSupported = false
 
         val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
-        val result = viewModel.requestPinWidget()
+        val result = viewModel.requestPinWidget(DatrackWidgetType.CARD_4X2)
 
         assertFalse(result)
         assertFalse(viewModel.uiState.value.isPinSupported)
-        assertEquals(0, pinRequestCount)
+        assertTrue(pinnedTypes.isEmpty())
     }
 }

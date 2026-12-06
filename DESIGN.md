@@ -1,44 +1,42 @@
-# DATRACK Design System — Direction A (Evolved Dark-Mint Identity)
+# DATRACK Design System — Tactile Instrument (1.4.0 Rebrand)
 
-> Supersedes the October 2026 visual freeze. Authorizes cohesive UI, typography, component, and widget elevation while preserving all measurement truths and safety boundaries in [PRODUCT.md](PRODUCT.md).
+> Establishes the 1.4.0 adaptive Light & Dark "Tactile Instrument" visual identity while preserving all measurement truths and safety boundaries in [PRODUCT.md](PRODUCT.md).
 
 ## Register & Aesthetic Direction
-- **Impeccable register**: `product` (task-first utility; consistency, legibility, and precision over decoration).
-- **Theme**: Restrained near-black & layered charcoal canvas with a single Electric Mint brand accent (`#00F5D4`) reserved strictly for primary actions, active selections, and focus/progress indicators. Semantic pace colors carry status without competing with primary CTAs.
+- **Impeccable register**: `product` (pocket telemetry meter; crisp contrast, purposeful hierarchy, zero system-app drabness).
+- **Adaptive Light & Dark Theme**: Follows Android system Night Mode by default (`AppThemeMode.SYSTEM`) with persistent in-app override (`System` | `Light` | `Dark`) accessible via the Home TopAppBar toggle or the "Data and support" sheet.
+- **Color Strategy**: Cool-Alabaster daylight (`#F2F3F5`) & Matte Carbon dark (`#101114`) anchored by **Signal Orange** (`#FF5C28` Dark / `#CF3408` Light) for primary brand actions, active navigation, and live telemetry accents. Semantic pace colors carry forecast state without visual noise.
 
-## Palette & Tokens (Single Source of Truth: `Color.kt`)
-All screen, sheet, widget, and chart colors must reference semantic tokens in `presentation/theme/Color.kt`. Zero raw `Color(0xFF...)` literals in feature composables.
+## Palette & Tokens (Single Source of Truth: `Color.kt` + `Theme.kt`)
+All screen, sheet, widget, and chart colors reference `DatrackTheme.colors.*` (or `GlanceTheme.colors.*`) populated by `TactileDarkColors` / `TactileLightColors` in `presentation/theme/Color.kt`. Zero raw `Color(0xFF...)` literals appear outside `Color.kt`.
 
-| Role | Token(s) | Value / Contrast Guidance |
+| Role | Dark Token (`TactileDarkColors`) | Light Token (`TactileLightColors`) |
 |---|---|---|
-| Canvas / Background | `DarkBackground` (`SurfaceBase`) | `#0A0D10` (shared by `themes.xml` windowBackground to eliminate cold-start flash) |
-| Primary Card / Sheet | `SurfaceLayer1` | `#131722` |
-| Elevated Tile / Input / Selected Chip | `SurfaceLayer2` | `#1F2633` |
-| Recessed Stage / Help / Advisory | `SurfaceRecessed` | `#0C0F16` |
-| Structural Borders | `DarkOutline`, `BorderHighlight`, `DarkOutlineVariant` | `#262C38`, `#2A3446`, `#1A1F29` |
-| Typography Emphasis | `TextHighEmphasis`, `TextMediumEmphasis`, `TextLowEmphasis` | `#FFFFFF`, `#8E99A8` (>= 5.9:1 on `SurfaceLayer1`), `#64748B` (bump contrast where needed for >= 4.5:1 body copy) |
-| Primary Brand Accent | `MintPrimary`, `MintOnPrimary`, `MintPrimaryContainer`, `MintOnPrimaryContainer` | `#00F5D4`, `#0A1513`, `#003B33`, `#70FCE7` |
-| Semantic Pace Ramp | `PaceOnTrack`, `PaceConservative`, `PaceCalibrating`, `PaceCritical` (+ `*Container`, `*Text`) | Emerald `#05D686`, Cyan `#38BDF8`, Amber `#FBBF24`, Coral `#FF5353` |
-| Widget Light Surface | `LightCardSurface`, `LightCardOutline`, `TextLightHigh`, `TextLightMedium` | `#FFFFFF`, `#E5EBF2`, `#10141E`, `#6B7280` |
+| Canvas / Background | `#101114` (Matte Carbon) | `#F2F3F5` (Cool Alabaster) |
+| Primary Surface (`surface1`) | `#181A1F` | `#FFFFFF` |
+| Elevated Surface (`surface2`) | `#23262E` | `#E9ECEF` |
+| Recessed Stage (`surfaceRecessed`) | `#131519` | `#E4E7EC` |
+| Structural Borders (`outline` / `outlineVariant`) | `#2A2E38` / `#20232B` | `#D1D6DE` / `#E2E6EC` |
+| Typography (`textHigh` / `textMedium` / `textLow`) | `#F5F6F8` / `#A2AAB8` / `#7E8796` | `#111316` / `#4B5362` / `#5D6676` |
+| Brand Accent (`primary` / `onPrimary` / `primaryContainer`) | `#FF5C28` / `#0D0F12` / `#3B1A0E` | `#CF3408` / `#FFFFFF` / `#FDECE6` |
+| Semantic Pace (`OnTrack`, `Conservative`, `Warning`, `Calibrating`, `Critical`) | `#10D876`, `#38BDF8`, `#FFB020`, `#A78BFA`, `#FF4D4F` | `#0A8A4B`, `#0369A1`, `#B45309`, `#6D28D9`, `#C81E1E` |
 
-## Typography
-- **Bundled local assets** (zero downloadable-font fallback delay):
-  - `OutfitFontFamily`: `res/font/outfit_400.ttf`..`outfit_800.ttf` for display, headings, labels, and body copy.
-  - `DmMonoFontFamily`: `res/font/dm_mono.ttf` for tabular numeric readouts, timestamps, byte metrics, and UID metadata (`fontFeatureSettings = "tnum"` where appropriate).
-- **Scale & Wrapping**: Fixed `sp` Material 3 scale with `tnum` clarity; all screens, chips, cards, and forms wrap and scroll cleanly through 1.3x+ system font scaling.
+## Typography & Brand Mark
+- **Bundled local assets** (zero runtime font download delay):
+  - `SpaceGroteskFontFamily`: `res/font/space_grotesk_400.ttf`..`700.ttf` for display titles, navigation, sheets, and body copy.
+  - `JetBrainsMonoFontFamily`: `res/font/jetbrains_mono_400.ttf`..`700.ttf` for tabular remaining balances, percentages, telemetry timestamps, burn rates, and UID counts.
+- **Logo & App Icon**:
+  - Adaptive vector launcher icon (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml`): crisp white geometric D-housing enclosing 3 stepped Signal Orange meter bars on a Matte Carbon dial casing.
+  - Top bar (`DatrackBrandBar.kt`): Matching vector `DatrackBrandMark` + upright bold `SpaceGrotesk` **`DATRACK`** wordmark.
 
-## Layout, Navigation & Component Craft
-- **5-Tab Navigation**: Home, Promos, History, Alerts, Widgets via `LoadPredictorBottomBar`, keeping the user's familiar mental model with crisp active state indication.
-- **TopAppBar Consistency**: Every tab uses standard `TopAppBar` slots (including Home's "Data and support" `IconButton` inside `actions = {}`, never floating over the app bar). App display name in `strings.xml` is `DATRACK`.
-- **Touch Targets & Affordances**: Every interactive icon button, filter chip, choice chip, toggle row, and action row meets >= 48 dp minimum touch target size.
-- **Unified Sheet & Dialog System**:
-  - `PromoEntryDialog` and promo deletion confirmation share the same `ToolSheet` (`SurfaceLayer1`, `OutlinedTextField` tokens, `ToolChoices`, fixed primary footer above IME/navigation bars, 48 dp close button) established in 1.2.1.
-- **Honest Data Visualization**:
-  - `RadialPaceRing` always displays both quantity and unit (never strips `MB` when remaining < 1 GB on a GB promo).
-  - Usage charts (`InteractiveUsageChart`, `DailyUsageTeaserCard`) render `0f` height for zero-byte days and reserve minimum visible bar height strictly for positive byte readings (`bytes > 0`).
-- **Motion**: State-driven transitions in the 150–250 ms range (`FastOutSlowInEasing`), respecting reduced-motion preferences; no decorative choreography.
+## Hero Dashboard & Component Craft
+- **Instrument Faceplate (`LiveForecastHeroSection`)**: Precision `16 dp` bordered container housing promo context, `JetBrains Mono` update stamp, SIM pill, calibrated 360° **Tactile Instrument Radial Dial** (`TactileFuelGauge` / `RadialPaceRing` with 48 bezel tick marks, centered `JetBrains Mono` remaining figure + `%` pill, and tip indicator pip), and depletion headline + `PaceBadge`.
+- **3-Column Readout Rail (`DashboardStatChips`)**: Unified hairline-divided container (`Daily avg`, `Days left` / `Validity`, `At this pace`) replacing three separate small cards.
+- **Cold-Start Themes**: `values/themes.xml` (`#F2F3F5`) + `values-night/themes.xml` (`#101114`) prevent launch flash in both Light and Dark mode.
 
-## Glance Home Screen Widgets & Gallery
-- **True Adaptive Theme**: `LoadPredictorWidget` binds `LoadPredictorGlanceColorScheme` to real Light (`LightCardSurface` / `TextLightHigh`) and Dark (`SurfaceLayer1` / `TextHighEmphasis`) color providers instead of hardcoding dark-only hex colors.
-- **Crisp Vector Assets**: Replace legacy `android.R.drawable.ic_popup_sync` with a custom tinted vector refresh drawable and 48 dp touch target.
-- **Honest Gallery Previews**: `WidgetsScreen` clearly labels illustrative demo states whenever no active promo is tracked and accurately explains launcher resizing behavior alongside a single unified pin flow (or clearly framed presets matching actual Glance output).
+## 3-Widget Jetpack Glance Suite & Gallery
+Registered separately in `AndroidManifest.xml` so launchers list each layout directly:
+1. **`DATRACK · Strip (4×1)` (`DatrackWideWidget`)**: Remaining balance + `of total` + pace/ETA + inline `28 dp` refresh button on row 1; 24-segment hardware fuel bar on row 2.
+2. **`DATRACK · Mini (2×1)` (`LoadPredictorWidget`)**: Balance + inline `24 dp` refresh button on row 1; compact `S1/S2 · ETA` status line; 12-segment fuel bar (seamlessly upgrades to `4×1` or `4×2` if resized).
+3. **`DATRACK · Card (4×2)` (`DatrackCardWidget`)**: Brand + promo/SIM header + refresh button; `25 sp` balance + pace badge; 24-segment gauge; daily burn rate + projected depletion date footer.
+- **Gallery (`WidgetsScreen`)**: Includes interactive Dark/Light preview toggle and individual `Pin 4×1 Strip`, `Pin 2×1 Mini`, and `Pin 4×2 Card` buttons with honest sample banners when unconfigured.

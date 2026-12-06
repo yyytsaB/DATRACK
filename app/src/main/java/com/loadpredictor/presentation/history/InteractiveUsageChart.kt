@@ -3,12 +3,10 @@ package com.loadpredictor.presentation.history
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -36,31 +35,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsageBucket
 import com.loadpredictor.presentation.common.UsageChartMath
-import com.loadpredictor.presentation.theme.AlertCardBorder
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.ChartAverageLine
-import com.loadpredictor.presentation.theme.ChartBarTeal
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.PurpleBadgeBackground
-import com.loadpredictor.presentation.theme.PurpleBadgeText
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 
-/**
- * Interactive Canvas / Column chart displaying day-by-day mobile data consumption.
- *
- * Supports tap-to-inspect bar selection with tooltips, smooth bar transitions,
- * and a dashed average baseline.
- */
 @Composable
 fun InteractiveUsageChart(
     buckets: List<UsageBucket>,
@@ -68,19 +55,19 @@ fun InteractiveUsageChart(
     onSelectBucketTimestamp: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
-        border = BorderStroke(1.dp, BorderHighlight)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface1),
+        border = BorderStroke(1.dp, colors.outline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Optional Inspection Tooltip if user tapped a bar
             val selectedBucket = if (selectedBucketTimestamp != null) {
                 buckets.find { it.startTimestamp == selectedBucketTimestamp } ?: buckets.lastOrNull()
             } else {
@@ -94,15 +81,15 @@ fun InteractiveUsageChart(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = PurpleBadgeBackground,
-                        border = BorderStroke(1.dp, AlertCardBorder)
+                        color = colors.badgeSurface,
+                        border = BorderStroke(1.dp, colors.calloutBorder)
                     ) {
                         Text(
                             text = "${formatDayLabel(selectedBucket.startTimestamp)}: ${DataFormatter.formatBytes(selectedBucket.totalBytes)}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = DmMonoFontFamily,
-                            color = PurpleBadgeText,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = colors.badgeText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -120,14 +107,13 @@ fun InteractiveUsageChart(
                         text = "No usage records available to plot.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        color = TextMediumEmphasis
+                        color = colors.textMedium
                     )
                 }
             } else {
-                val maxBytes = buckets.maxOf { it.totalBytes }.coerceAtLeast(1024L * 1024L) // at least 1 MB
+                val maxBytes = buckets.maxOf { it.totalBytes }.coerceAtLeast(1024L * 1024L)
                 val averageBytes = buckets.map { it.totalBytes }.average()
 
-                // Direct Chart Stage
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -136,7 +122,6 @@ fun InteractiveUsageChart(
                         .height(160.dp)
                         .padding(horizontal = 4.dp)
                 ) {
-                    // Average Line Canvas
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -144,7 +129,7 @@ fun InteractiveUsageChart(
                     ) {
                         val avgY = size.height * (1f - (averageBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f))
                         drawLine(
-                            color = ChartAverageLine,
+                            color = colors.chartAverageLine,
                             start = Offset(0f, avgY),
                             end = Offset(size.width, avgY),
                             strokeWidth = 2f,
@@ -152,7 +137,6 @@ fun InteractiveUsageChart(
                         )
                     }
 
-                    // Bar Columns
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -160,7 +144,6 @@ fun InteractiveUsageChart(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        // Display up to 14 bars max
                         val displayBuckets = buckets
                         displayBuckets.forEachIndexed { index, bucket ->
                             val isSelected = (bucket.startTimestamp == (selectedBucketTimestamp ?: buckets.lastOrNull()?.startTimestamp))
@@ -180,7 +163,10 @@ fun InteractiveUsageChart(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clickable { onSelectBucketTimestamp(bucket.startTimestamp) }
-                                    .semantics { contentDescription = "${formatDayLabel(bucket.startTimestamp)}, ${DataFormatter.formatBytes(bucket.totalBytes)}"; selected = isSelected },
+                                    .semantics {
+                                        contentDescription = "${formatDayLabel(bucket.startTimestamp)}, ${DataFormatter.formatBytes(bucket.totalBytes)}"
+                                        selected = isSelected
+                                    },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Bottom
                             ) {
@@ -197,8 +183,8 @@ fun InteractiveUsageChart(
                                                 .fillMaxHeight(animatedHeightFraction)
                                                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                                 .background(
-                                                    if (isSelected) MintPrimary
-                                                    else ChartBarTeal.copy(alpha = 0.75f)
+                                                    if (isSelected) colors.primary
+                                                    else colors.chartBarMuted
                                                 )
                                         )
                                     }
@@ -206,13 +192,12 @@ fun InteractiveUsageChart(
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                // Show date label for every ~3 bars or endpoints
                                 val showLabel = displayBuckets.size <= 7 || index % 3 == 0 || index == displayBuckets.lastIndex
                                 Text(
                                     text = if (showLabel) formatShortDay(bucket.startTimestamp) else "",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
-                                    color = if (isSelected) MintPrimary else TextLowEmphasis,
+                                    color = if (isSelected) colors.primary else colors.textLow,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1
@@ -223,7 +208,6 @@ fun InteractiveUsageChart(
                 }
             }
 
-            // Explanatory baseline note
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -231,24 +215,19 @@ fun InteractiveUsageChart(
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = null,
-                    tint = TextLowEmphasis,
+                    tint = colors.textLow,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Dashed line shows the average daily burn rate.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextLowEmphasis
+                    color = colors.textLow
                 )
             }
         }
     }
 }
 
-private fun formatDayLabel(timestamp: Long): String {
-    return DataFormatter.formatDayLabel(timestamp)
-}
-
-private fun formatShortDay(timestamp: Long): String {
-    return DataFormatter.formatShortDay(timestamp)
-}
+private fun formatDayLabel(timestamp: Long): String = DataFormatter.formatDayLabel(timestamp)
+private fun formatShortDay(timestamp: Long): String = DataFormatter.formatShortDay(timestamp)

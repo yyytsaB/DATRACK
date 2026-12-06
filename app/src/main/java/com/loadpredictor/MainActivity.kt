@@ -1,7 +1,5 @@
 package com.loadpredictor
 
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,38 +29,31 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -71,9 +63,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import com.loadpredictor.data.stats.UsageAccessHelper
+import com.loadpredictor.domain.model.AppThemeMode
 import com.loadpredictor.domain.model.BurnForecast
 import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.model.BurnPace
@@ -82,53 +73,32 @@ import com.loadpredictor.presentation.ForegroundSyncCoordinator
 import com.loadpredictor.presentation.MainUiState
 import com.loadpredictor.presentation.MainViewModel
 import com.loadpredictor.presentation.alerts.AlertsScreen
+import com.loadpredictor.presentation.common.DatrackTopBar
+import com.loadpredictor.presentation.common.ForecastCopy
 import com.loadpredictor.presentation.common.UsagePermissionRequiredCard
-import com.loadpredictor.presentation.dashboard.BurnAlertsOptInCard
 import com.loadpredictor.presentation.dashboard.DailyUsageTeaserCard
 import com.loadpredictor.presentation.dashboard.DashboardStatChips
 import com.loadpredictor.presentation.dashboard.HeroBalanceDisplay
-import com.loadpredictor.presentation.dashboard.RadialPaceRing
+import com.loadpredictor.presentation.dashboard.TactileFuelGauge
 import com.loadpredictor.presentation.history.HistoryScreen
 import com.loadpredictor.presentation.history.HistoryViewModel
 import com.loadpredictor.presentation.navigation.LoadPredictorBottomBar
 import com.loadpredictor.presentation.navigation.NavDestination
 import com.loadpredictor.presentation.promo.PromoManagementScreen
 import com.loadpredictor.presentation.promo.PromoViewModel
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.presentation.theme.LoadPredictorTheme
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.MintPrimaryContainer
-import com.loadpredictor.presentation.theme.PaceCalibrating
-import com.loadpredictor.presentation.theme.PaceCalibratingContainer
-import com.loadpredictor.presentation.theme.PaceConservative
-import com.loadpredictor.presentation.theme.PaceConservativeContainer
-import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PaceCriticalContainer
-import com.loadpredictor.presentation.theme.PaceCriticalText
-import com.loadpredictor.presentation.theme.PaceOnTrack
-import com.loadpredictor.presentation.theme.PaceOnTrackContainer
-import com.loadpredictor.presentation.theme.PaceWarning
-import com.loadpredictor.presentation.theme.PaceWarningContainer
-import com.loadpredictor.presentation.theme.SimBadgeBorder
-import com.loadpredictor.presentation.theme.SimBadgeContainer
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.presentation.widget.WidgetsScreen
 import com.loadpredictor.util.DataFormatter
 import com.loadpredictor.worker.WorkManagerScheduler
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-        )
 
         // Schedule periodic background usage sync & threshold alerts
         WorkManagerScheduler.schedulePeriodicSync(this)
@@ -136,14 +106,52 @@ class MainActivity : ComponentActivity() {
         val usageAccessHelper = UsageAccessHelper(this)
 
         setContent {
-            LoadPredictorTheme {
-                val context = LocalContext.current
+            val context = LocalContext.current
+            val themeMode by appContainer().themePreferencesDataSource.themeModeFlow
+                .collectAsStateWithLifecycle(initialValue = AppThemeMode.SYSTEM)
+            val useDarkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            val themeScope = rememberCoroutineScope()
+            val cycleThemeMode: () -> Unit = {
+                val next = when (themeMode) {
+                    AppThemeMode.SYSTEM -> AppThemeMode.LIGHT
+                    AppThemeMode.LIGHT -> AppThemeMode.DARK
+                    AppThemeMode.DARK -> AppThemeMode.SYSTEM
+                }
+                themeScope.launch {
+                    appContainer().themePreferencesDataSource.setThemeMode(next)
+                }
+            }
+
+            DisposableEffect(useDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose {}
+            }
+
+            LoadPredictorTheme(darkTheme = useDarkTheme) {
+                val colors = DatrackTheme.colors
                 val mainViewModel: MainViewModel = viewModel(
                     factory = MainViewModel.provideFactory(context)
                 )
                 val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
 
-                var showDataTools by rememberSaveable { mutableStateOf(com.loadpredictor.domain.sync.DataOperationGate.isRecoveryRequired) }
+                var showDataTools by rememberSaveable {
+                    mutableStateOf(com.loadpredictor.domain.sync.DataOperationGate.isRecoveryRequired)
+                }
                 var currentDestination by rememberSaveable { mutableStateOf(NavDestination.HOME) }
 
                 val lifecycleOwner = LocalLifecycleOwner.current
@@ -164,7 +172,7 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = DarkBackground,
+                    containerColor = colors.background,
                     bottomBar = {
                         LoadPredictorBottomBar(
                             currentDestination = currentDestination,
@@ -205,7 +213,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onOpenDataTools = {
                                         showDataTools = true
-                                    }
+                                    },
+                                    themeMode = themeMode,
+                                    onCycleThemeMode = cycleThemeMode
                                 )
                             }
                             NavDestination.PROMOS -> {
@@ -277,17 +287,28 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if(showDataTools) com.loadpredictor.presentation.tools.DataToolsDialog(onRestored={
-                    mainViewModel.refresh()
-                    WorkManagerScheduler.enqueueImmediateSync(context,"configuration_restored")
-                },onDismiss={showDataTools=false})
+                if (showDataTools) {
+                    com.loadpredictor.presentation.tools.DataToolsDialog(
+                        themeMode = themeMode,
+                        onSelectThemeMode = { chosen ->
+                            themeScope.launch {
+                                appContainer().themePreferencesDataSource.setThemeMode(chosen)
+                            }
+                        },
+                        onRestored = {
+                            mainViewModel.refresh()
+                            WorkManagerScheduler.enqueueImmediateSync(context, "configuration_restored")
+                        },
+                        onDismiss = { showDataTools = false }
+                    )
+                }
             }
         }
     }
 
     override fun onStop() {
         super.onStop()
-        WorkManagerScheduler.enqueueImmediateSync(this,"background_transition")
+        WorkManagerScheduler.enqueueImmediateSync(this, "background_transition")
     }
 }
 
@@ -298,21 +319,26 @@ fun MainScreenContent(
     onNavigateToPromos: () -> Unit,
     onNavigateToHistory: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenDataTools: () -> Unit = {}
+    onOpenDataTools: () -> Unit = {},
+    themeMode: AppThemeMode? = null,
+    onCycleThemeMode: (() -> Unit)? = null
 ) {
+    val colors = DatrackTheme.colors
     when {
         uiState.isLoading -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MintPrimary)
+                CircularProgressIndicator(color = colors.primary)
             }
         }
         !uiState.isUsagePermissionGranted -> {
             UsagePermissionRequiredCard(
                 onGrantPermissionClick = onGrantPermissionClick,
                 onOpenDataTools = onOpenDataTools,
+                themeMode = themeMode,
+                onCycleThemeMode = onCycleThemeMode,
                 modifier = modifier
             )
         }
@@ -320,6 +346,8 @@ fun MainScreenContent(
             com.loadpredictor.presentation.common.NoActivePromoScreen(
                 onConfigureClick = onNavigateToPromos,
                 onOpenDataTools = onOpenDataTools,
+                themeMode = themeMode,
+                onCycleThemeMode = onCycleThemeMode,
                 modifier = modifier
             )
         }
@@ -329,51 +357,32 @@ fun MainScreenContent(
                 onNavigateToPromos = onNavigateToPromos,
                 onNavigateToHistory = onNavigateToHistory,
                 onOpenDataTools = onOpenDataTools,
+                themeMode = themeMode,
+                onCycleThemeMode = onCycleThemeMode,
                 modifier = modifier
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardView(
     uiState: MainUiState,
     onNavigateToPromos: () -> Unit,
     onNavigateToHistory: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenDataTools: () -> Unit = {}
+    onOpenDataTools: () -> Unit = {},
+    themeMode: AppThemeMode? = null,
+    onCycleThemeMode: (() -> Unit)? = null
 ) {
+    val colors = DatrackTheme.colors
     Column(
         modifier = modifier.fillMaxSize()
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = "DATRACK",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    fontStyle = FontStyle.Italic,
-                    letterSpacing = 1.sp,
-                    color = TextHighEmphasis
-                )
-            },
-            actions = {
-                IconButton(
-                    onClick = onOpenDataTools,
-                    modifier = Modifier.semantics { contentDescription = "Data and support" }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = null,
-                        tint = MintPrimary
-                    )
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = DarkBackground,
-                titleContentColor = TextHighEmphasis
-            )
+        DatrackTopBar(
+            onOpenDataTools = onOpenDataTools,
+            themeMode = themeMode,
+            onCycleThemeMode = onCycleThemeMode
         )
 
         Column(
@@ -382,35 +391,38 @@ fun DashboardView(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             when (val forecastResult = uiState.forecastResult) {
                 is BurnForecastResult.NoActivePromo -> {
                     NoActivePromoCard(onConfigureClick = onNavigateToPromos)
                 }
                 is BurnForecastResult.Success -> {
-                    LiveForecastHeroSection(
+                    val dailyAvgBytes = if (forecastResult.forecast.burnRateBytesPerHour > 0.0) {
+                        kotlin.math.round(forecastResult.forecast.burnRateBytesPerHour * 24.0).toLong()
+                    } else {
+                        0L
+                    }
+                    LiveForecastHeroSection(forecast = forecastResult.forecast)
+                    DashboardStatChips(
                         forecast = forecastResult.forecast,
-                        dailyAvgBytes = if (forecastResult.forecast.burnRateBytesPerHour > 0.0) {
-                            kotlin.math.round(forecastResult.forecast.burnRateBytesPerHour * 24.0).toLong()
-                        } else {
-                            0L
-                        }
+                        dailyAvgBytes = dailyAvgBytes
                     )
-
                     com.loadpredictor.presentation.tools.AdvisoryControls(forecastResult.forecast.promo)
-                    // Daily Usage Breakdown Teaser Strip
                     DailyUsageTeaserCard(
                         buckets = uiState.dailyUsageBreakdown,
                         onViewHistoryClick = onNavigateToHistory
                     )
                 }
-                is BurnForecastResult.PermissionRequired -> {
-                    // Handled upstream in MainScreenContent
-                }
+                is BurnForecastResult.PermissionRequired -> Unit
                 is BurnForecastResult.Error -> {
                     uiState.lastSuccessfulForecast?.let { previous ->
-                        Text("Stale reading: ${DataFormatter.formatBytes(previous.dataRemainingBytes)} for ${previous.promo.name}", color = TextMediumEmphasis)
+                        Text(
+                            text = "Stale reading: ${DataFormatter.formatBytes(previous.dataRemainingBytes)} for ${previous.promo.name}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 12.sp,
+                            color = colors.textMedium
+                        )
                     }
                     ErrorForecastCard(
                         message = forecastResult.message,
@@ -426,17 +438,40 @@ fun DashboardView(
 
 @Composable
 fun LiveForecastHeroSection(
-    forecast: BurnForecast,
-    dailyAvgBytes: Long
+    forecast: BurnForecast
 ) {
+    val colors = DatrackTheme.colors
     if (forecast.pace == BurnPace.EXPIRED) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(forecast.promo.name, style = MaterialTheme.typography.titleMedium, color = TextMediumEmphasis)
-            Text("Promo expired", style = MaterialTheme.typography.headlineMedium, color = PaceCritical)
-            Text("${DataFormatter.formatBytes(forecast.dataRemainingBytes)} unused when validity ended. This data is no longer available.", color = TextHighEmphasis)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surface1,
+            border = BorderStroke(1.dp, colors.paceCritical.copy(alpha = 0.45f))
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = forecast.promo.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textMedium
+                )
+                Text(
+                    text = "Promo expired",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.paceCritical
+                )
+                Text(
+                    text = "${DataFormatter.formatBytes(forecast.dataRemainingBytes)} unused when validity ended. This data is no longer available.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textHigh
+                )
+            }
         }
         return
     }
+
     val remainingRatio = (forecast.dataRemainingBytes.toFloat() / forecast.promo.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
     val heroDisplay = HeroBalanceDisplay.from(
         remainingBytes = forecast.dataRemainingBytes,
@@ -447,161 +482,163 @@ fun LiveForecastHeroSection(
     val promoExpiryHeadline = formatPromoExpiryHeadline(forecast)
 
     val paceHighlightColor = when (forecast.pace) {
-        BurnPace.BURNING_FAST -> PaceWarning
-        BurnPace.ON_TRACK -> MintPrimary
-        BurnPace.CONSERVATIVE -> PaceConservative
-        BurnPace.INSUFFICIENT_DATA -> PaceCalibrating
-        BurnPace.EXPIRED, BurnPace.DEPLETED -> PaceCritical
+        BurnPace.BURNING_FAST -> colors.paceWarning
+        BurnPace.ON_TRACK -> colors.paceOnTrack
+        BurnPace.CONSERVATIVE -> colors.paceConservative
+        BurnPace.INSUFFICIENT_DATA -> colors.paceCalibrating
+        BurnPace.EXPIRED, BurnPace.DEPLETED -> colors.paceCritical
     }
 
-    Column(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface1,
+        border = BorderStroke(1.dp, colors.outline)
     ) {
-        // 1. Context Row: Promo name & sync status on Left, SIM chip on Right
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column {
-                Text(
-                    text = "${forecast.promo.name} • $simSlotTitle",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = TextMediumEmphasis,
-                    fontSize = 14.sp
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = com.loadpredictor.presentation.common.ForecastCopy.updated(forecast.observedAt, System.currentTimeMillis()),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = DmMonoFontFamily,
-                    color = TextLowEmphasis,
-                    fontSize = 12.sp
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = SimBadgeContainer,
-                border = BorderStroke(1.dp, SimBadgeBorder)
+            // 1. Telemetry Header: Promo name & sync time on Left, SIM badge on Right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(PaceOnTrack, CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = simSlotTitle,
-                        color = PaceOnTrack,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = forecast.promo.name,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = colors.textHigh
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = ForecastCopy.updated(forecast.observedAt, System.currentTimeMillis()),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = colors.textLow,
                         fontSize = 11.sp
                     )
                 }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.simBadgeContainer,
+                    border = BorderStroke(1.dp, colors.simBadgeBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(colors.primary, CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = simSlotTitle,
+                            color = colors.simBadgeText,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
             }
-        }
 
-        // 2. Headline Prediction Section
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "At current pace, you'll run out",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = TextHighEmphasis,
-                fontSize = 22.sp
-            )
-            Text(
-                text = depletionHighlight,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = paceHighlightColor,
-                fontSize = 22.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = promoExpiryHeadline,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMediumEmphasis,
-                fontSize = 13.sp
-            )
-        }
-
-        // 3. Pace Status Badge Pill
-        PaceBadge(pace = forecast.pace, isNoExpiry = forecast.promo.isNoExpiry)
-
-        // 4. Hero Radial Ring Gauge
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            RadialPaceRing(
+            // 2. Hero Instrument Balance & 24-Segment Fuel Gauge
+            TactileFuelGauge(
                 remainingRatio = remainingRatio,
                 heroDisplay = heroDisplay,
-                pace = forecast.pace,
-                size = 230.dp,
-                strokeWidth = 15.dp
+                pace = forecast.pace
             )
-        }
 
-        // 5. 3 Stat Chips (Daily avg, Days left, At this pace)
-        DashboardStatChips(
-            forecast = forecast,
-            dailyAvgBytes = dailyAvgBytes
-        )
+            HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
+
+            // 3. Projection Headline & Pace Pill
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "At current pace, you'll run out",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textMedium
+                )
+                Text(
+                    text = depletionHighlight,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = paceHighlightColor
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = promoExpiryHeadline,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = colors.textLow,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
+                    PaceBadge(pace = forecast.pace, isNoExpiry = forecast.promo.isNoExpiry)
+                }
+            }
+        }
     }
 }
 
 @Composable
 fun PaceBadge(pace: BurnPace, isNoExpiry: Boolean = false) {
+    val colors = DatrackTheme.colors
     val (bgColor, dotColor, textColor, label) = when (pace) {
         BurnPace.BURNING_FAST -> Quadruple(
-            PaceWarningContainer,
-            PaceWarning,
-            PaceWarning,
+            colors.paceWarningContainer,
+            colors.paceWarning,
+            colors.paceWarningText,
             if (isNoExpiry) "Burning Fast" else "Cutting It Close"
         )
         BurnPace.ON_TRACK -> Quadruple(
-            PaceOnTrackContainer,
-            MintPrimary,
-            MintPrimary,
+            colors.paceOnTrackContainer,
+            colors.paceOnTrack,
+            colors.paceOnTrackText,
             if (isNoExpiry) "Steady Pace" else "Safe Pace"
         )
         BurnPace.CONSERVATIVE -> Quadruple(
-            PaceConservativeContainer,
-            PaceConservative,
-            PaceConservative,
-            if (isNoExpiry) "Light Pace" else "Conservative Pace"
+            colors.paceConservativeContainer,
+            colors.paceConservative,
+            colors.paceConservativeText,
+            if (isNoExpiry) "Light Pace" else "Conservative"
         )
-        BurnPace.EXPIRED -> Quadruple(PaceCriticalContainer, PaceCritical, PaceCriticalText, "Promo expired")
+        BurnPace.EXPIRED -> Quadruple(
+            colors.paceCriticalContainer,
+            colors.paceCritical,
+            colors.paceCriticalText,
+            "Promo expired"
+        )
         BurnPace.DEPLETED -> Quadruple(
-            PaceCriticalContainer,
-            PaceCritical,
-            PaceCriticalText,
+            colors.paceCriticalContainer,
+            colors.paceCritical,
+            colors.paceCriticalText,
             "Data Depleted"
         )
         BurnPace.INSUFFICIENT_DATA -> Quadruple(
-            PaceCalibratingContainer,
-            PaceCalibrating,
-            PaceCalibrating,
+            colors.paceCalibratingContainer,
+            colors.paceCalibrating,
+            colors.paceCalibratingText,
             "Calibrating"
         )
     }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(8.dp),
         color = bgColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -615,7 +652,7 @@ fun PaceBadge(pace: BurnPace, isNoExpiry: Boolean = false) {
                 color = textColor,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
+                fontSize = 11.sp
             )
         }
     }
@@ -632,7 +669,7 @@ private fun formatDepletionHeadline(forecast: BurnForecast): String {
         forecast.pace == BurnPace.INSUFFICIENT_DATA -> "Calculating burn pace..."
         est == null -> "Will last until promo ends"
         est <= now -> "Depleting very soon"
-        else -> com.loadpredictor.util.DataFormatter.formatDepletionDateTime(est, now)
+        else -> DataFormatter.formatDepletionDateTime(est, now)
     }
 }
 
@@ -644,42 +681,43 @@ private fun formatPromoExpiryHeadline(forecast: BurnForecast): String {
     } else if (promo.isNoExpiry || promo.expirationTimestamp == null) {
         "No expiration • Data cap only"
     } else {
-        val expDateStr = com.loadpredictor.util.DataFormatter.formatDate(promo.expirationTimestamp, now)
+        val expDateStr = DataFormatter.formatDate(promo.expirationTimestamp, now)
         val daysLeft = ((promo.expirationTimestamp - now).coerceAtLeast(0L) / (1000 * 60 * 60 * 24)).toInt()
         val daysText = if (daysLeft == 0) "< 1 day" else "$daysLeft ${if (daysLeft == 1) "day" else "days"}"
-        "Promo ends $expDateStr • $daysText left"
+        "Ends $expDateStr • $daysText left"
     }
 }
 
 @Composable
 fun NoActivePromoCard(onConfigureClick: () -> Unit) {
+    val colors = DatrackTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
-        border = BorderStroke(1.dp, BorderHighlight)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface1),
+        border = BorderStroke(1.dp, colors.outline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(56.dp)
                     .background(
-                        color = MintPrimaryContainer.copy(alpha = 0.6f),
-                        shape = CircleShape
+                        color = colors.primaryContainer,
+                        shape = RoundedCornerShape(14.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
-                    tint = MintPrimary,
-                    modifier = Modifier.size(36.dp)
+                    tint = colors.primary,
+                    modifier = Modifier.size(30.dp)
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -687,23 +725,23 @@ fun NoActivePromoCard(onConfigureClick: () -> Unit) {
                 text = "No Active Promo",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextHighEmphasis
+                color = colors.textHigh
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Configure your Philippine prepaid data promo (e.g. Smart Magic Data or GigaSurf) to begin tracking your data burn pace.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
             Button(
                 onClick = onConfigureClick,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MintPrimary,
-                    contentColor = MintOnPrimary
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
                 )
             ) {
                 Text(
@@ -717,44 +755,46 @@ fun NoActivePromoCard(onConfigureClick: () -> Unit) {
 
 @Composable
 fun ErrorForecastCard(message: String, onManageClick: () -> Unit) {
+    val colors = DatrackTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PaceCriticalContainer),
-        border = BorderStroke(1.dp, PaceCritical.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.paceCriticalContainer),
+        border = BorderStroke(1.dp, colors.paceCritical.copy(alpha = 0.5f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    tint = PaceCritical
+                    tint = colors.paceCritical
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Forecast Unavailable",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = PaceCriticalText
+                    color = colors.paceCriticalText
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = PaceCriticalText
+                color = colors.paceCriticalText
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             OutlinedButton(
                 onClick = onManageClick,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.paceCritical)
             ) {
-                Text("Check Promos", color = TextHighEmphasis)
+                Text("Check Promos", color = colors.paceCriticalText)
             }
         }
     }

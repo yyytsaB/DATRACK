@@ -24,19 +24,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.HistoryTimeRange
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 
-/**
- * Tab-style time range selector (7D, 30D, Lifetime) in a compact left-aligned horizontal row.
- * Active range indicated via mint typography and underline bar; inactive ranges are muted and tappable.
- */
 @Composable
 fun HistoryTimeRangePills(
     selectedRange: HistoryTimeRange,
     onRangeSelected: (HistoryTimeRange) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -58,7 +54,7 @@ fun HistoryTimeRangePills(
                     text = range.label,
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) MintPrimary else TextMediumEmphasis
+                    color = if (isSelected) colors.primary else colors.textMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
@@ -66,7 +62,7 @@ fun HistoryTimeRangePills(
                         .height(2.dp)
                         .width(if (range == HistoryTimeRange.LIFETIME) 48.dp else 24.dp)
                         .background(
-                            color = if (isSelected) MintPrimary else Color.Transparent,
+                            color = if (isSelected) colors.primary else Color.Transparent,
                             shape = RoundedCornerShape(1.dp)
                         )
                 )

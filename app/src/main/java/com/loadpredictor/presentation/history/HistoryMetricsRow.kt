@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,16 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 
-/**
- * Plain typography inline stats row (Total Burnt, Daily Avg, Peak Day) without any card frames/boxes.
- * Styled matching the reference design ("Daily avg 505 MB").
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryMetricsRow(
@@ -32,6 +25,7 @@ fun HistoryMetricsRow(
     peakDayTimestamp: Long?,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     val totalBurntText = DataFormatter.formatBytes(totalBurntBytes)
     val dailyAvgText = if (totalBurntBytes <= 0 || dailyAverageBytes <= 0) "—" else DataFormatter.formatBytes(dailyAverageBytes)
     val peakDayText = if (peakDayBytes <= 0) "—" else DataFormatter.formatBytes(peakDayBytes)
@@ -41,55 +35,52 @@ fun HistoryMetricsRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Daily Avg (Primary highlight in Mint)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Daily avg  ",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
             Text(
                 text = dailyAvgText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = DmMonoFontFamily,
-                color = MintPrimary
+                fontFamily = JetBrainsMonoFontFamily,
+                color = colors.primary
             )
         }
 
-        // Total Burnt
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Total  ",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
             Text(
                 text = totalBurntText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = DmMonoFontFamily,
-                color = TextHighEmphasis
+                fontFamily = JetBrainsMonoFontFamily,
+                color = colors.textHigh
             )
         }
 
-        // Peak Day
         if (peakDayBytes > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Peak  ",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Normal,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
                 Text(
                     text = peakDayText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = DmMonoFontFamily,
-                    color = TextHighEmphasis
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.textHigh
                 )
             }
         }

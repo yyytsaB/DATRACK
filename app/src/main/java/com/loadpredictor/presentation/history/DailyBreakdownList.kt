@@ -25,20 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsageBucket
 import com.loadpredictor.presentation.common.UsageChartMath
-import com.loadpredictor.presentation.theme.ChartBarTealBright
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.DarkOutlineVariant
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 
-/**
- * Frameless daily consumption list displaying day-by-day records in reverse chronological order.
- * No outer card container, no per-row borders. Separated by subtle hairline dividers.
- */
 @Composable
 fun DailyBreakdownList(
     buckets: List<UsageBucket>,
@@ -46,11 +36,11 @@ fun DailyBreakdownList(
     onSelectBucketTimestamp: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Plain text section header (no card/frame)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -60,12 +50,12 @@ fun DailyBreakdownList(
                 text = "Daily Breakdown",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextHighEmphasis
+                color = colors.textHigh
             )
             Text(
                 text = "${buckets.size} ${if (buckets.size == 1) "day" else "days"}",
                 fontSize = 12.sp,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
         }
 
@@ -73,17 +63,14 @@ fun DailyBreakdownList(
             Text(
                 text = "No usage records available for this period.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMediumEmphasis,
+                color = colors.textMedium,
                 modifier = Modifier.padding(vertical = 12.dp)
             )
         } else {
             val maxBytes = buckets.maxOf { it.totalBytes }.coerceAtLeast(1024L * 1024L)
-            val reversedBuckets = buckets.reversed() // Reverse chronological order (newest first)
+            val reversedBuckets = buckets.reversed()
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 reversedBuckets.forEachIndexed { index, bucket ->
                     val isSelected = (bucket.startTimestamp == (selectedBucketTimestamp ?: buckets.lastOrNull()?.startTimestamp))
                     DailyBreakdownRow(
@@ -95,7 +82,7 @@ fun DailyBreakdownList(
 
                     if (index < reversedBuckets.lastIndex) {
                         HorizontalDivider(
-                            color = DarkOutlineVariant,
+                            color = colors.outlineVariant,
                             thickness = 1.dp,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
@@ -113,6 +100,7 @@ internal fun DailyBreakdownRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = DatrackTheme.colors
     val fraction = UsageChartMath.barHeightFraction(
         bytes = bucket.totalBytes,
         maxBytes = maxBytes,
@@ -128,30 +116,28 @@ internal fun DailyBreakdownRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // Date (Left)
         Column(modifier = Modifier.width(68.dp)) {
             Text(
                 text = formatDateMonthDay(bucket.startTimestamp),
                 fontSize = 13.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) MintPrimary else TextHighEmphasis
+                color = if (isSelected) colors.primary else colors.textHigh
             )
             Text(
                 text = formatDayOfWeek(bucket.startTimestamp),
                 fontSize = 11.sp,
-                color = TextLowEmphasis
+                color = colors.textLow
             )
         }
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Mini Horizontal Proportion Bar (Middle)
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(DarkLinearTrack)
+                .background(colors.linearTrack)
         ) {
             if (fraction > 0f) {
                 Box(
@@ -159,28 +145,22 @@ internal fun DailyBreakdownRow(
                         .fillMaxWidth(fraction)
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(if (isSelected) MintPrimary else ChartBarTealBright)
+                        .background(if (isSelected) colors.primary else colors.chartBarAccentBright)
                 )
             }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Formatted Bytes Amount (Right)
         Text(
             text = DataFormatter.formatBytes(bucket.totalBytes),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = DmMonoFontFamily,
-            color = if (isSelected) MintPrimary else TextHighEmphasis
+            fontFamily = JetBrainsMonoFontFamily,
+            color = if (isSelected) colors.primary else colors.textHigh
         )
     }
 }
 
-private fun formatDateMonthDay(timestamp: Long): String {
-    return DataFormatter.formatDate(timestamp)
-}
-
-private fun formatDayOfWeek(timestamp: Long): String {
-    return DataFormatter.formatDayOfWeek(timestamp)
-}
+private fun formatDateMonthDay(timestamp: Long): String = DataFormatter.formatDate(timestamp)
+private fun formatDayOfWeek(timestamp: Long): String = DataFormatter.formatDayOfWeek(timestamp)

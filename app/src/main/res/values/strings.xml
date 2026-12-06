@@ -1,3 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DATRACK</string>
+    <string name="widget_wide_label">DATRACK · Strip (4×1)</string>
+    <string name="widget_wide_description">Wide 4×1 balance strip with segmented fuel bar and pace status</string>
+    <string name="widget_compact_label">DATRACK · Mini (2×1)</string>
+    <string name="widget_compact_description">Compact 2×1 remaining data pill with fuel bar</string>
+    <string name="widget_card_label">DATRACK · Card (4×2)</string>
+    <string name="widget_card_description">Full 4×2 data meter card with burn rate and projected run-out</string>
 </resources>

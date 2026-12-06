@@ -97,7 +97,8 @@ class WidgetsViewModel(
      *
      * @return True if the pin request was dispatched to the launcher; false if unsupported.
      */
-    fun requestPinWidget(): Boolean = widgetPinController.requestPinWidget()
+    fun requestPinWidget(type: DatrackWidgetType = DatrackWidgetType.WIDE_4X1): Boolean =
+        widgetPinController.requestPinWidget(type)
 
     companion object {
         fun provideFactory(context: Context): ViewModelProvider.Factory =

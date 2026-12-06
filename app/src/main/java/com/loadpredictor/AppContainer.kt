@@ -10,6 +10,7 @@ import com.loadpredictor.data.local.AdvisoryPreferences
 import com.loadpredictor.data.local.AlertPreferencesDataSource
 import com.loadpredictor.data.local.AppDatabase
 import com.loadpredictor.data.local.NotificationPreferencesDataSource
+import com.loadpredictor.data.local.ThemePreferencesDataSource
 import com.loadpredictor.data.notification.NotificationHelper
 import com.loadpredictor.data.repository.PromoRepositoryImpl
 import com.loadpredictor.data.repository.UsageRepositoryImpl
@@ -57,6 +58,9 @@ class AppContainer(context: Context) {
         NotificationPreferencesDataSource(appContext)
     }
     val advisoryPreferences: AdvisoryPreferences by lazy { AdvisoryPreferences(appContext) }
+    val themePreferencesDataSource: ThemePreferencesDataSource by lazy {
+        ThemePreferencesDataSource(appContext)
+    }
     val notificationHelper: NotificationHelper by lazy { NotificationHelper(appContext) }
     val localDiagnostics: LocalDiagnostics by lazy { LocalDiagnostics(appContext) }
 

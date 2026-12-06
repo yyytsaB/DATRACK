@@ -47,26 +47,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.loadpredictor.presentation.dashboard.BurnAlertsOptInCard
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.SurfaceLayer2
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 
-/**
- * Screen presenting user-configurable data burn notification thresholds and settings.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlertsScreen(
     viewModel: AlertsViewModel,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -84,7 +74,7 @@ fun AlertsScreen(
     }
 
     Scaffold(
-        containerColor = DarkBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -92,12 +82,12 @@ fun AlertsScreen(
                         text = "Alerts",
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = TextHighEmphasis
+                        color = colors.textHigh
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkBackground,
-                    titleContentColor = TextHighEmphasis
+                    containerColor = colors.background,
+                    titleContentColor = colors.textHigh
                 )
             )
         }
@@ -111,35 +101,34 @@ fun AlertsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             com.loadpredictor.presentation.tools.AdvisoryControls()
-            // Permission Recovery Banner (shown if POST_NOTIFICATIONS is not granted)
+
             if (!uiState.hasNotificationPermission) {
                 BurnAlertsOptInCard(
                     onPermissionGranted = { viewModel.refreshPermissionState() }
                 )
             }
 
-            // Configurable Thresholds Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
-                border = BorderStroke(1.dp, BorderHighlight)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.surface1),
+                border = BorderStroke(1.dp, colors.outline)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp)
+                        .padding(18.dp)
                 ) {
                     Text(
-                        text = "ALERTS",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = "THRESHOLD TRIGGERS",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextMediumEmphasis,
+                        color = colors.textLow,
                         letterSpacing = 1.2.sp,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
 
-                    // 50% Used Toggle
                     AlertToggleRow(
                         title = "50% used",
                         subtitle = "When half your allowance is gone",
@@ -148,12 +137,11 @@ fun AlertsScreen(
                     )
 
                     HorizontalDivider(
-                        color = DarkOutline.copy(alpha = 0.5f),
+                        color = colors.outlineVariant,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
 
-                    // 80% Used Toggle
                     AlertToggleRow(
                         title = "80% used",
                         subtitle = "Getting into the danger zone",
@@ -162,12 +150,11 @@ fun AlertsScreen(
                     )
 
                     HorizontalDivider(
-                        color = DarkOutline.copy(alpha = 0.5f),
+                        color = colors.outlineVariant,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
 
-                    // 90% Used Toggle
                     AlertToggleRow(
                         title = "90% used",
                         subtitle = "Almost out",
@@ -176,12 +163,11 @@ fun AlertsScreen(
                     )
 
                     HorizontalDivider(
-                        color = DarkOutline.copy(alpha = 0.5f),
+                        color = colors.outlineVariant,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
 
-                    // Premature Depletion Toggle
                     AlertToggleRow(
                         title = "Premature depletion",
                         subtitle = "You're using data faster than usual",
@@ -191,7 +177,6 @@ fun AlertsScreen(
                 }
             }
 
-            // System Notification Channel Footer Card
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -201,9 +186,9 @@ fun AlertsScreen(
                         }
                         context.startActivity(intent)
                     },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceLayer1.copy(alpha = 0.6f)),
-                border = BorderStroke(1.dp, BorderHighlight.copy(alpha = 0.5f))
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.surfaceRecessed),
+                border = BorderStroke(1.dp, colors.outline)
             ) {
                 Row(
                     modifier = Modifier
@@ -214,14 +199,14 @@ fun AlertsScreen(
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
-                        tint = TextLowEmphasis,
+                        tint = colors.textLow,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Alerts go through Android's notification system. Tap to change delivery sound, vibration, or do-not-disturb settings.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextMediumEmphasis,
+                        color = colors.textMedium,
                         lineHeight = 18.sp,
                         modifier = Modifier.weight(1f)
                     )
@@ -229,7 +214,7 @@ fun AlertsScreen(
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "System Settings",
-                        tint = MintPrimary,
+                        tint = colors.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -246,6 +231,7 @@ private fun AlertToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -258,13 +244,13 @@ private fun AlertToggleRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = TextHighEmphasis
+                color = colors.textHigh
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
         }
 
@@ -274,11 +260,11 @@ private fun AlertToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MintOnPrimary,
-                checkedTrackColor = MintPrimary,
-                uncheckedThumbColor = TextMediumEmphasis,
-                uncheckedTrackColor = SurfaceLayer2,
-                uncheckedBorderColor = DarkOutline
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
+                uncheckedThumbColor = colors.textMedium,
+                uncheckedTrackColor = colors.surface2,
+                uncheckedBorderColor = colors.outline
             )
         )
     }

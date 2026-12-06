@@ -1,8 +1,5 @@
 package com.loadpredictor.presentation.dashboard
 
-import android.graphics.BlurMaskFilter
-import android.graphics.Paint as AndroidPaint
-import android.graphics.RectF
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -12,9 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,33 +26,29 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.BurnPace
-import com.loadpredictor.presentation.theme.DarkRingTrack
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.presentation.theme.getDataProgressColor
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
- * Animated Canvas-based radial progress ring reflecting remaining data and progression colors.
- * Features a hardware-accelerated Gaussian blurred full-arc ambient glow and rich center shine matching preview.webp.
+ * Calibrated 360-degree Tactile Instrument Radial Dial displaying remaining data,
+ * precision outer bezel tick marks, and an animated progress arc with a tip indicator pip.
  */
 @Composable
-fun RadialPaceRing(
-    remainingRatio: Float, // 0.0f to 1.0f (remaining / total)
+fun TactileFuelGauge(
+    remainingRatio: Float,
     heroDisplay: HeroBalanceDisplay,
     pace: BurnPace,
-    modifier: Modifier = Modifier,
-    size: Dp = 230.dp,
-    strokeWidth: Dp = 15.dp
+    modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     val targetProgress = when (pace) {
         BurnPace.EXPIRED, BurnPace.DEPLETED -> 0f
         else -> remainingRatio.coerceIn(0f, 1f)
@@ -60,143 +56,186 @@ fun RadialPaceRing(
 
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "RadialPaceProgress"
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "TactileRadialProgress"
     )
 
-    val ringColor = getDataProgressColor(remainingRatio)
-    val trackColor = DarkRingTrack
+    val gaugeColor = getDataProgressColor(remainingRatio, isDarkTheme = colors.isDark)
+    val trackColor = colors.ringTrack
+    val majorTickColor = colors.textLow.copy(alpha = 0.55f)
+    val minorTickColor = colors.outline.copy(alpha = 0.75f)
+    val pipColor = colors.surface1
+    val percentText = "${(targetProgress * 100f).roundToInt()}%"
 
     Box(
-        modifier = modifier.size(size),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(size)) {
-            val strokePx = strokeWidth.toPx()
-            val diameter = this.size.minDimension - (strokePx * 2.4f)
-            val center = Offset(this.size.width / 2f, this.size.height / 2f)
-            val radius = diameter / 2f
-            val topLeft = Offset(center.x - radius, center.y - radius)
-            val arcSize = Size(diameter, diameter)
-            val rectF = RectF(topLeft.x, topLeft.y, topLeft.x + arcSize.width, topLeft.y + arcSize.height)
+        Box(
+            modifier = Modifier.size(228.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(228.dp)) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val outerRadius = size.minDimension / 2f - 2.dp.toPx()
 
-            // 1. Center Ambient Radial Shine (Rich luminous aura in the middle of the circle)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        ringColor.copy(alpha = 0.32f),
-                        ringColor.copy(alpha = 0.16f),
-                        ringColor.copy(alpha = 0.04f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = radius * 1.05f
-                ),
-                radius = radius * 1.05f,
-                center = center
-            )
-
-            // 2. Draw Background Track (full 360 circle)
-            drawArc(
-                color = trackColor,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
-
-            // 3. Draw Progress Arc with Smooth Gaussian Blurred Glow along the whole arc
-            if (animatedProgress > 0.001f) {
-                val sweepAngle = 360f * animatedProgress
-
-                drawIntoCanvas { canvas ->
-                    val nativeCanvas = canvas.nativeCanvas
-
-                    // Outer wide Gaussian blur glow
-                    val wideBlurPaint = AndroidPaint().apply {
-                        isAntiAlias = true
-                        style = AndroidPaint.Style.STROKE
-                        this.strokeWidth = strokePx + 28.dp.toPx()
-                        strokeCap = AndroidPaint.Cap.ROUND
-                        color = ringColor.copy(alpha = 0.38f).toArgb()
-                        maskFilter = BlurMaskFilter(22.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
-                    }
-                    nativeCanvas.drawArc(rectF, -90f, sweepAngle, false, wideBlurPaint)
-
-                    // Inner intense Gaussian blur glow
-                    val intenseBlurPaint = AndroidPaint().apply {
-                        isAntiAlias = true
-                        style = AndroidPaint.Style.STROKE
-                        this.strokeWidth = strokePx + 14.dp.toPx()
-                        strokeCap = AndroidPaint.Cap.ROUND
-                        color = ringColor.copy(alpha = 0.68f).toArgb()
-                        maskFilter = BlurMaskFilter(12.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
-                    }
-                    nativeCanvas.drawArc(rectF, -90f, sweepAngle, false, intenseBlurPaint)
+                // 1. Calibrated 48-tick outer bezel (major marks at 12, 3, 6, 9 o'clock)
+                val majorTickLen = 5.dp.toPx()
+                val minorTickLen = 3.dp.toPx()
+                val majorStroke = 2.dp.toPx()
+                val minorStroke = 1.2.dp.toPx()
+                for (i in 0 until 48) {
+                    val isMajor = i % 12 == 0
+                    val angleRad = Math.toRadians(-90.0 + i * 7.5)
+                    val cosA = cos(angleRad).toFloat()
+                    val sinA = sin(angleRad).toFloat()
+                    val innerR = outerRadius - if (isMajor) majorTickLen else minorTickLen
+                    drawLine(
+                        color = if (isMajor) majorTickColor else minorTickColor,
+                        start = Offset(center.x + innerR * cosA, center.y + innerR * sinA),
+                        end = Offset(center.x + outerRadius * cosA, center.y + outerRadius * sinA),
+                        strokeWidth = if (isMajor) majorStroke else minorStroke,
+                        cap = StrokeCap.Round
+                    )
                 }
 
-                // Core Crisp Progress Arc on top
+                // 2. Subtle inner radial dial tint
+                val ringRadius = outerRadius - 12.dp.toPx()
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            gaugeColor.copy(alpha = if (colors.isDark) 0.14f else 0.08f),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = ringRadius * 0.96f
+                    ),
+                    radius = ringRadius * 0.96f,
+                    center = center
+                )
+
+                // 3. Background 360-degree track
+                val strokePx = 13.dp.toPx()
+                val topLeft = Offset(center.x - ringRadius, center.y - ringRadius)
+                val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
                 drawArc(
-                    color = ringColor,
-                    startAngle = -90f,
-                    sweepAngle = sweepAngle,
+                    color = trackColor,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    style = Stroke(width = strokePx)
                 )
-            }
-        }
 
-        // Center Content
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                // 4. Animated remaining-balance progress arc + tip indicator pip
+                if (animatedProgress > 0.005f) {
+                    val sweep = animatedProgress * 360f
+                    drawArc(
+                        color = gaugeColor,
+                        startAngle = -90f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+
+                    if (animatedProgress > 0.01f) {
+                        val tipAngle = Math.toRadians(-90.0 + sweep)
+                        val tipCenter = Offset(
+                            x = center.x + ringRadius * cos(tipAngle).toFloat(),
+                            y = center.y + ringRadius * sin(tipAngle).toFloat()
+                        )
+                        drawCircle(
+                            color = pipColor,
+                            radius = 3.dp.toPx(),
+                            center = tipCenter
+                        )
+                    }
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 32.dp)
             ) {
-                Text(
-                    text = heroDisplay.primaryValue,
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = DmMonoFontFamily,
-                    color = ringColor,
-                    letterSpacing = (-1).sp,
-                    lineHeight = 44.sp,
-                    maxLines = 1,
-                    modifier = Modifier.alignByBaseline()
-                )
-                if (heroDisplay.unitLabel.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = heroDisplay.unitLabel,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = DmMonoFontFamily,
-                        color = ringColor.copy(alpha = 0.88f),
+                        text = heroDisplay.primaryValue,
+                        fontSize = if (heroDisplay.primaryValue.length >= 4) 36.sp else 42.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = colors.textHigh,
+                        letterSpacing = (-1.5).sp,
+                        lineHeight = 44.sp,
                         maxLines = 1,
                         modifier = Modifier.alignByBaseline()
                     )
+                    if (heroDisplay.unitLabel.isNotEmpty()) {
+                        Text(
+                            text = heroDisplay.unitLabel,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = gaugeColor,
+                            maxLines = 1,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = heroDisplay.totalLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.textMedium,
+                    maxLines = 1
+                )
+                Text(
+                    text = "remaining",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = colors.textLow,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = colors.surface2
+                ) {
+                    Text(
+                        text = percentText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = gaugeColor,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = heroDisplay.totalLabel,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = DmMonoFontFamily,
-                color = TextMediumEmphasis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "remaining",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
-                color = TextLowEmphasis
-            )
         }
     }
+}
+
+@Composable
+fun RadialPaceRing(
+    remainingRatio: Float,
+    heroDisplay: HeroBalanceDisplay,
+    pace: BurnPace,
+    modifier: Modifier = Modifier
+) {
+    TactileFuelGauge(
+        remainingRatio = remainingRatio,
+        heroDisplay = heroDisplay,
+        pace = pace,
+        modifier = modifier
+    )
 }

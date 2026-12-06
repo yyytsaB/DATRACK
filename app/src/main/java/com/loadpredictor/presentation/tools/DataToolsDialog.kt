@@ -16,16 +16,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loadpredictor.domain.backup.BackupCodec
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.domain.model.AppThemeMode
+import com.loadpredictor.presentation.theme.DatrackTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
 fun DataToolsDialog(
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onRestored: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     val viewModel: DataToolsViewModel = viewModel(
         factory = DataToolsViewModel.provideFactory(context)
@@ -81,7 +84,7 @@ fun DataToolsDialog(
     val staged = uiState.stagedBackup
     ToolSheet(
         title = "Data and support",
-        subtitle = "Backups, recovery and local diagnostics",
+        subtitle = "Appearance, backups and local diagnostics",
         busy = uiState.busy,
         canDismiss = !uiState.isRecoveryRequired,
         onDismiss = onDismiss,
@@ -130,7 +133,7 @@ fun DataToolsDialog(
                         "Your safety copy is saved. Replace only if this is the backup you intend to use."
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
                 ToolSecondary(
                     label = "Cancel restore",
@@ -139,6 +142,23 @@ fun DataToolsDialog(
                 )
             }
         } else {
+            ToolSection(
+                title = "Appearance",
+                description = "Follow system Light/Dark mode or choose a fixed finish."
+            ) {
+                ToolChoices(
+                    options = AppThemeMode.entries.map { it.label },
+                    selected = themeMode.label,
+                    enabled = !uiState.busy,
+                    onSelect = { chosenLabel ->
+                        val chosenMode = AppThemeMode.entries.first { it.label == chosenLabel }
+                        onSelectThemeMode(chosenMode)
+                    }
+                )
+            }
+
+            HorizontalDivider(color = colors.outline)
+
             ToolSection(
                 title = "Configuration backup",
                 description = "Unencrypted JSON · keep exported files private."
@@ -155,12 +175,16 @@ fun DataToolsDialog(
                     description = "Validate a file before replacing anything",
                     icon = Icons.Default.Restore,
                     enabled = !uiState.busy,
-                    onClick = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                    onClick = {
+                        openLauncher.launch(
+                            arrayOf("application/json", "text/plain", "application/octet-stream")
+                        )
+                    }
                 )
             }
         }
 
-        HorizontalDivider(color = DarkOutline)
+        HorizontalDivider(color = colors.outline)
 
         ToolSection(
             title = "Local diagnostics",

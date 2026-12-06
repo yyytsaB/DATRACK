@@ -21,8 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loadpredictor.domain.model.Promo
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.util.DataFormatter
 import java.time.Instant
 import java.time.ZoneId
@@ -35,6 +34,7 @@ fun CarrierBalanceDialog(
     onChanged: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     val viewModel: CarrierBalanceViewModel = viewModel(
         key = "carrier_${promo.id}",
@@ -149,7 +149,7 @@ fun CarrierBalanceDialog(
             ) {
                 ToolValue("App estimate", DataFormatter.formatBytes(comparison.appRemaining))
                 ToolValue("Carrier reading", DataFormatter.formatBytes(comparison.reported), emphasize = true)
-                HorizontalDivider(color = DarkOutline)
+                HorizontalDivider(color = colors.outline)
                 val diffSign = if (comparison.reported >= comparison.appRemaining) "+" else "−"
                 ToolValue(
                     label = "Difference",
@@ -158,7 +158,7 @@ fun CarrierBalanceDialog(
                 Text(
                     text = "Applying this reading changes your balance baseline. Your original offset and daily measured usage stay.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
                 ToolSecondary(
                     label = "Edit reading",
@@ -200,7 +200,7 @@ fun CarrierBalanceDialog(
                         Text(
                             text = "Most recent 30 shown. Full history is included in configuration backups.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextMediumEmphasis
+                            color = colors.textMedium
                         )
                     }
                 }

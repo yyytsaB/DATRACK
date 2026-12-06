@@ -4,19 +4,14 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.DashPathEffect
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PointF
 import android.graphics.RectF
-import android.graphics.Shader
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.ColorFilter
@@ -38,7 +33,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -63,56 +57,88 @@ import com.loadpredictor.data.stats.NetworkStatsDataSource
 import com.loadpredictor.data.stats.UsageAccessHelper
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.common.ForecastCopy
-import com.loadpredictor.presentation.theme.DarkRingTrack
-import com.loadpredictor.presentation.theme.LightRingTrack
 import com.loadpredictor.presentation.theme.LoadPredictorGlanceColorScheme
+import com.loadpredictor.presentation.theme.TactileDarkColors
+import com.loadpredictor.presentation.theme.TactileLightColors
 import com.loadpredictor.presentation.theme.getDataProgressIntColor
-import com.loadpredictor.presentation.theme.getPaceAccentIntColor
+import com.loadpredictor.presentation.theme.getPaceAccentColor
 import com.loadpredictor.util.DataFormatter
+import kotlin.math.roundToInt
+
+private val SIZE_2X1 = DpSize(110.dp, 48.dp)
+private val SIZE_4X1 = DpSize(220.dp, 48.dp)
+private val SIZE_4X2 = DpSize(220.dp, 100.dp)
 
 /**
- * Adaptive Light/Dark Material 3 Jetpack Glance home screen widget for DATRACK.
- *
- * Implements single-row 2x1 (compact) and 4x1 (wide) horizontal layouts:
- * - 2x1: Circular progress ring + remaining balance + SIM/Pace label
- * - 4x1: Left column (Brand/SIM + Remaining balance) + Right column (Sparkline + ETA/Pace)
+ * Compact 2x1 Mini Glance widget (also upgrades smoothly when resized to 4x1 or 4x2).
  */
 class LoadPredictorWidget : GlanceAppWidget() {
-
-    companion object {
-        private val SIZE_2X1 = DpSize(110.dp, 40.dp)
-        private val SIZE_4X1 = DpSize(220.dp, 40.dp)
-    }
-
-    override var sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(SIZE_2X1, SIZE_4X1)
-    )
-
+    override var sizeMode: SizeMode = SizeMode.Responsive(setOf(SIZE_2X1, SIZE_4X1, SIZE_4X2))
     override var stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val promo = PromoRepositoryImpl(AppDatabase.getInstance(context).promoDao())
-        val usage = UsageRepositoryImpl(UsageAccessHelper(context), NetworkStatsDataSource(context))
-        WidgetStatePreferences.saveState(context, id, WidgetSyncHelper.computeWidgetState(promo, usage))
-
-        provideContent {
-            GlanceTheme(colors = LoadPredictorGlanceColorScheme) {
-                val preferences = currentState<Preferences>()
-                val state = WidgetStatePreferences.readState(preferences)
-                val size = LocalSize.current
-                val isWide = size.width >= 210.dp
-                val isDarkTheme = (
-                    LocalContext.current.resources.configuration.uiMode and
-                        Configuration.UI_MODE_NIGHT_MASK
-                    ) == Configuration.UI_MODE_NIGHT_YES
-
-                WidgetRoot(
-                    state = state,
-                    isWide = isWide,
-                    isDarkTheme = isDarkTheme
-                )
+        provideDatrackGlance(this, context, id) { size ->
+            when {
+                size.width >= 210.dp && size.height >= 95.dp -> DatrackWidgetType.CARD_4X2
+                size.width >= 210.dp -> DatrackWidgetType.WIDE_4X1
+                else -> DatrackWidgetType.COMPACT_2X1
             }
+        }
+    }
+}
+
+/**
+ * Dedicated 4x1 Wide Strip Glance widget (upgrades to 4x2 Card if resized taller).
+ */
+class DatrackWideWidget : GlanceAppWidget() {
+    override var sizeMode: SizeMode = SizeMode.Responsive(setOf(SIZE_4X1, SIZE_4X2))
+    override var stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideDatrackGlance(this, context, id) { size ->
+            if (size.height >= 95.dp) DatrackWidgetType.CARD_4X2 else DatrackWidgetType.WIDE_4X1
+        }
+    }
+}
+
+/**
+ * Dedicated 4x2 Full Card Glance widget.
+ */
+class DatrackCardWidget : GlanceAppWidget() {
+    override var sizeMode: SizeMode = SizeMode.Single
+    override var stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideDatrackGlance(this, context, id) { DatrackWidgetType.CARD_4X2 }
+    }
+}
+
+private suspend fun provideDatrackGlance(
+    widget: GlanceAppWidget,
+    context: Context,
+    id: GlanceId,
+    resolveLayout: (DpSize) -> DatrackWidgetType
+) {
+    val promo = PromoRepositoryImpl(AppDatabase.getInstance(context).promoDao())
+    val usage = UsageRepositoryImpl(UsageAccessHelper(context), NetworkStatsDataSource(context))
+    WidgetStatePreferences.saveState(context, id, WidgetSyncHelper.computeWidgetState(promo, usage))
+
+    widget.provideContent {
+        GlanceTheme(colors = LoadPredictorGlanceColorScheme) {
+            val preferences = currentState<Preferences>()
+            val state = WidgetStatePreferences.readState(preferences)
+            val size = LocalSize.current
+            val layoutType = resolveLayout(size)
+            val isDarkTheme = (
+                LocalContext.current.resources.configuration.uiMode and
+                    Configuration.UI_MODE_NIGHT_MASK
+                ) == Configuration.UI_MODE_NIGHT_YES
+
+            WidgetRoot(
+                state = state,
+                layoutType = layoutType,
+                isDarkTheme = isDarkTheme
+            )
         }
     }
 }
@@ -120,399 +146,299 @@ class LoadPredictorWidget : GlanceAppWidget() {
 @Composable
 private fun WidgetRoot(
     state: WidgetState,
-    isWide: Boolean,
+    layoutType: DatrackWidgetType,
     isDarkTheme: Boolean
 ) {
-    Box(
+    val hPad = if (layoutType == DatrackWidgetType.COMPACT_2X1) 12.dp else 14.dp
+    val vPad = when (layoutType) {
+        DatrackWidgetType.COMPACT_2X1 -> 8.dp
+        DatrackWidgetType.WIDE_4X1 -> 8.dp
+        DatrackWidgetType.CARD_4X2 -> 12.dp
+    }
+
+    Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
             .background(GlanceTheme.colors.surface)
-            .cornerRadius(20.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .cornerRadius(16.dp)
+            .padding(horizontal = hPad, vertical = vPad)
             .clickable(actionStartActivity<MainActivity>()),
-        contentAlignment = Alignment.Center
+        verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
         when (state) {
             is WidgetState.Success -> {
-                Box(GlanceModifier.fillMaxSize().padding(end = 28.dp)) {
-                    if (isWide) {
-                        Success4x1Layout(state = state, isDarkTheme = isDarkTheme)
-                    } else {
-                        Success2x1Layout(state = state, isDarkTheme = isDarkTheme)
-                    }
+                when (layoutType) {
+                    DatrackWidgetType.COMPACT_2X1 -> SuccessMini2x1Layout(state, isDarkTheme)
+                    DatrackWidgetType.WIDE_4X1 -> SuccessStrip4x1Layout(state, isDarkTheme)
+                    DatrackWidgetType.CARD_4X2 -> SuccessCard4x2Layout(state, isDarkTheme)
                 }
             }
-            is WidgetState.NoActivePromo -> {
-                if (isWide) NoActivePromoWideLayout() else NoActivePromoCompactLayout()
-            }
-            is WidgetState.PermissionRequired -> {
-                if (isWide) PermissionRequiredWideLayout() else PermissionRequiredCompactLayout()
-            }
-            is WidgetState.Error -> {
-                if (isWide) ErrorWideLayout(message = state.message) else ErrorCompactLayout()
-            }
-        }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_widget_refresh),
-                contentDescription = "Refresh usage",
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
-                modifier = GlanceModifier
-                    .size(48.dp)
-                    .clickable(actionRunCallback<RefreshWidgetCallback>())
-                    .padding(12.dp)
-            )
+            is WidgetState.NoActivePromo -> NoActivePromoLayout(layoutType)
+            is WidgetState.PermissionRequired -> PermissionRequiredLayout(layoutType)
+            is WidgetState.Error -> ErrorLayout(layoutType, state.message)
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// 2x1 and 4x1 Success Layouts
-// ---------------------------------------------------------------------------
+@Composable
+private fun InlineRefreshButton(
+    sizeDp: Dp = 26.dp,
+    padDp: Dp = 3.dp
+) {
+    Image(
+        provider = ImageProvider(R.drawable.ic_widget_refresh),
+        contentDescription = "Refresh usage",
+        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+        modifier = GlanceModifier
+            .size(sizeDp)
+            .clickable(actionRunCallback<RefreshWidgetCallback>())
+            .padding(padDp)
+    )
+}
 
 @Composable
-private fun Success2x1Layout(
+private fun SuccessMini2x1Layout(
     state: WidgetState.Success,
     isDarkTheme: Boolean
 ) {
-    val remainingFraction = if (state.totalAllowanceBytes > 0L) {
-        (state.remainingBytes.toFloat() / state.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val ringBitmap = renderGlanceRingBitmap(
-        progress = remainingFraction,
-        remainingRatio = remainingFraction,
-        isDarkTheme = isDarkTheme
-    )
-    val dataPair = DataFormatter.formatDataPair(
-        remainingBytes = state.remainingBytes,
-        totalAllowanceBytes = state.totalAllowanceBytes
-    )
-    val paceColorProvider = getGlancePaceColor(state.pace)
-    val paceLabel = getGlancePaceLabel(state.pace, state.isNoExpiry)
-    val simLabel = if (state.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
+    val remainingFraction = remainingRatioFor(state)
+    val dataPair = DataFormatter.formatDataPair(state.remainingBytes, state.totalAllowanceBytes)
+    val paceColorProvider = ColorProvider(getPaceAccentColor(state.pace, isDarkTheme))
+    val paceShort = widgetShortStatus(state)
+    val heroText = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted
 
     Row(
-        modifier = GlanceModifier.fillMaxSize(),
-        verticalAlignment = Alignment.Vertical.CenterVertically
-    ) {
-        Image(
-            provider = ImageProvider(ringBitmap),
-            contentDescription = null,
-            modifier = GlanceModifier.size(40.dp)
-        )
-
-        Spacer(modifier = GlanceModifier.width(10.dp))
-
-        Column(
-            modifier = GlanceModifier.defaultWeight(),
-            verticalAlignment = Alignment.Vertical.CenterVertically
-        ) {
-            Text(
-                text = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted,
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                ),
-                maxLines = 1
-            )
-            Spacer(modifier = GlanceModifier.height(1.dp))
-            Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-                Text(
-                    text = "$simLabel • ",
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                )
-                Text(
-                    text = paceLabel,
-                    style = TextStyle(
-                        color = paceColorProvider,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Success4x1Layout(
-    state: WidgetState.Success,
-    isDarkTheme: Boolean
-) {
-    val dataPair = DataFormatter.formatDataPair(
-        remainingBytes = state.remainingBytes,
-        totalAllowanceBytes = state.totalAllowanceBytes
-    )
-    val paceColorProvider = getGlancePaceColor(state.pace)
-    val paceLabel = getGlancePaceLabel(state.pace, state.isNoExpiry)
-    val simLabel = if (state.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
-
-    Row(
-        modifier = GlanceModifier.fillMaxSize(),
-        verticalAlignment = Alignment.Vertical.CenterVertically
-    ) {
-        // Left Column: Brand/SIM + Remaining balance
-        Column(
-            modifier = GlanceModifier.defaultWeight(),
-            verticalAlignment = Alignment.Vertical.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-                Text(
-                    text = "DATRACK",
-                    style = TextStyle(
-                        color = GlanceTheme.colors.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
-                    )
-                )
-                Text(
-                    text = " • $simLabel",
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 10.sp
-                    )
-                )
-            }
-            Spacer(modifier = GlanceModifier.height(1.dp))
-            Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-                Text(
-                    text = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted,
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                )
-                Text(
-                    text = " / ${dataPair.totalFormatted}",
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 11.sp
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = GlanceModifier.width(12.dp))
-
-        // Right Column: Projected Depletion Sparkline + ETA / Pace Status
-        Column(
-            modifier = GlanceModifier.defaultWeight(),
-            verticalAlignment = Alignment.Vertical.CenterVertically
-        ) {
-            val sparklineBitmap = renderGlanceSparklineBitmap(
-                remainingBytes = state.remainingBytes,
-                totalAllowanceBytes = state.totalAllowanceBytes,
-                dailyBurnRateBytes = state.dailyBurnRateBytes,
-                estimatedDepletionTimestamp = state.estimatedDepletionTimestamp,
-                expirationTimestamp = state.expirationTimestamp,
-                pace = state.pace,
-                isDarkTheme = isDarkTheme
-            )
-            Image(
-                provider = ImageProvider(sparklineBitmap),
-                contentDescription = "Projected depletion curve",
-                modifier = GlanceModifier.fillMaxWidth().height(20.dp)
-            )
-            Spacer(modifier = GlanceModifier.height(2.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Vertical.CenterVertically
-            ) {
-                val etaSummary = formatWidgetDepletionEta(state)
-                Text(
-                    text = etaSummary,
-                    style = TextStyle(
-                        color = paceColorProvider,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
-                    ),
-                    maxLines = 1,
-                    modifier = GlanceModifier.defaultWeight()
-                )
-            }
-        }
-    }
-}
-
-private fun formatWidgetDepletionEta(state: WidgetState.Success): String {
-    return ForecastCopy.widgetSummary(
-        pace = state.pace,
-        depletion = state.estimatedDepletionTimestamp,
-        noExpiry = state.isNoExpiry,
-        now = System.currentTimeMillis(),
-        wide = true
-    )
-}
-
-// ---------------------------------------------------------------------------
-// Other Widget States (NoActivePromo, PermissionRequired, Error)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun NoActivePromoCompactLayout() {
-    Row(
-        modifier = GlanceModifier.fillMaxSize(),
+        modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
         Text(
-            text = "No Active Promo",
+            text = heroText,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
+                fontSize = 17.sp
             ),
+            maxLines = 1,
             modifier = GlanceModifier.defaultWeight()
         )
-        Text(
-            text = "Set up →",
-            style = TextStyle(
-                color = GlanceTheme.colors.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-        )
+        Spacer(modifier = GlanceModifier.width(4.dp))
+        InlineRefreshButton(sizeDp = 24.dp, padDp = 3.dp)
     }
+
+    Spacer(modifier = GlanceModifier.height(1.dp))
+
+    Text(
+        text = paceShort,
+        style = TextStyle(
+            color = paceColorProvider,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp
+        ),
+        maxLines = 1
+    )
+
+    Spacer(modifier = GlanceModifier.height(6.dp))
+
+    val gaugeBitmap = renderSegmentedFuelBarBitmap(
+        remainingRatio = remainingFraction,
+        pace = state.pace,
+        segments = 12,
+        widthPx = 220,
+        heightPx = 14,
+        isDarkTheme = isDarkTheme
+    )
+    Image(
+        provider = ImageProvider(gaugeBitmap),
+        contentDescription = "Data fuel bar",
+        modifier = GlanceModifier.fillMaxWidth().height(6.dp)
+    )
 }
 
 @Composable
-private fun NoActivePromoWideLayout() {
+private fun SuccessStrip4x1Layout(
+    state: WidgetState.Success,
+    isDarkTheme: Boolean
+) {
+    val remainingFraction = remainingRatioFor(state)
+    val dataPair = DataFormatter.formatDataPair(state.remainingBytes, state.totalAllowanceBytes)
+    val paceColorProvider = ColorProvider(getPaceAccentColor(state.pace, isDarkTheme))
+    val heroText = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted
+    val stripStatus = widgetStripStatus(state)
+
     Row(
-        modifier = GlanceModifier.fillMaxSize(),
+        modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
-        Column(modifier = GlanceModifier.defaultWeight()) {
+        Text(
+            text = heroText,
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp
+            ),
+            maxLines = 1
+        )
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        Text(
+            text = "of ${dataPair.totalFormatted}",
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurfaceVariant,
+                fontSize = 11.sp
+            ),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight()
+        )
+        Text(
+            text = stripStatus,
+            style = TextStyle(
+                color = paceColorProvider,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp
+            ),
+            maxLines = 1
+        )
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        InlineRefreshButton(sizeDp = 28.dp, padDp = 4.dp)
+    }
+
+    Spacer(modifier = GlanceModifier.height(7.dp))
+
+    val gaugeBitmap = renderSegmentedFuelBarBitmap(
+        remainingRatio = remainingFraction,
+        pace = state.pace,
+        segments = 24,
+        widthPx = 480,
+        heightPx = 20,
+        isDarkTheme = isDarkTheme
+    )
+    Image(
+        provider = ImageProvider(gaugeBitmap),
+        contentDescription = "Segmented data gauge",
+        modifier = GlanceModifier.fillMaxWidth().height(10.dp)
+    )
+}
+
+@Composable
+private fun SuccessCard4x2Layout(
+    state: WidgetState.Success,
+    isDarkTheme: Boolean
+) {
+    val remainingFraction = remainingRatioFor(state)
+    val dataPair = DataFormatter.formatDataPair(state.remainingBytes, state.totalAllowanceBytes)
+    val paceColorProvider = ColorProvider(getPaceAccentColor(state.pace, isDarkTheme))
+    val simLabel = if (state.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
+    val heroText = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted
+    val paceLabel = widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+    val burnText = if (state.pace == BurnPace.INSUFFICIENT_DATA || state.dailyBurnRateBytes <= 0L) {
+        "Calibrating burn"
+    } else {
+        "${DataFormatter.formatBytes(state.dailyBurnRateBytes)}/day"
+    }
+    val horizonText = widgetCardProjection(state)
+
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Vertical.CenterVertically
+    ) {
+        Text(
+            text = "DATRACK",
+            style = TextStyle(
+                color = GlanceTheme.colors.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp
+            ),
+            maxLines = 1
+        )
+        Text(
+            text = " · ${state.promoName} · $simLabel",
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurfaceVariant,
+                fontSize = 11.sp
+            ),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight()
+        )
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        InlineRefreshButton(sizeDp = 28.dp, padDp = 4.dp)
+    }
+
+    Spacer(modifier = GlanceModifier.height(4.dp))
+
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Vertical.Bottom
+    ) {
+        Row(
+            modifier = GlanceModifier.defaultWeight(),
+            verticalAlignment = Alignment.Vertical.Bottom
+        ) {
             Text(
-                text = "No Active Promo Tracked",
+                text = heroText,
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                    fontSize = 25.sp
+                ),
+                maxLines = 1
             )
+            Spacer(modifier = GlanceModifier.width(6.dp))
             Text(
-                text = "Tap to configure a prepaid promo",
+                text = "of ${dataPair.totalFormatted}",
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
                     fontSize = 11.sp
-                )
+                ),
+                maxLines = 1
             )
         }
         Text(
-            text = "Set up →",
+            text = paceLabel,
             style = TextStyle(
-                color = GlanceTheme.colors.primary,
+                color = paceColorProvider,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
-            )
+                fontSize = 11.sp
+            ),
+            maxLines = 1
         )
     }
-}
 
-@Composable
-private fun PermissionRequiredCompactLayout() {
+    Spacer(modifier = GlanceModifier.height(8.dp))
+
+    val gaugeBitmap = renderSegmentedFuelBarBitmap(
+        remainingRatio = remainingFraction,
+        pace = state.pace,
+        segments = 24,
+        widthPx = 480,
+        heightPx = 22,
+        isDarkTheme = isDarkTheme
+    )
+    Image(
+        provider = ImageProvider(gaugeBitmap),
+        contentDescription = "Segmented data gauge",
+        modifier = GlanceModifier.fillMaxWidth().height(11.dp)
+    )
+
+    Spacer(modifier = GlanceModifier.height(8.dp))
+
     Row(
-        modifier = GlanceModifier.fillMaxSize(),
+        modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
         Text(
-            text = "Permission Needed",
+            text = burnText,
             style = TextStyle(
-                color = GlanceTheme.colors.secondary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
+                color = GlanceTheme.colors.onSurfaceVariant,
+                fontSize = 11.sp
             ),
+            maxLines = 1,
             modifier = GlanceModifier.defaultWeight()
         )
         Text(
-            text = "Grant →",
+            text = horizonText,
             style = TextStyle(
-                color = GlanceTheme.colors.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp
-            )
-        )
-    }
-}
-
-@Composable
-private fun PermissionRequiredWideLayout() {
-    Row(
-        modifier = GlanceModifier.fillMaxSize(),
-        verticalAlignment = Alignment.Vertical.CenterVertically
-    ) {
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Text(
-                text = "Usage Access Required",
-                style = TextStyle(
-                    color = GlanceTheme.colors.secondary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            )
-            Text(
-                text = "Tap to grant Usage Access in Settings",
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurfaceVariant,
-                    fontSize = 11.sp
-                )
-            )
-        }
-        Text(
-            text = "Grant →",
-            style = TextStyle(
-                color = GlanceTheme.colors.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-        )
-    }
-}
-
-@Composable
-private fun ErrorCompactLayout() {
-    Row(
-        modifier = GlanceModifier.fillMaxSize(),
-        verticalAlignment = Alignment.Vertical.CenterVertically
-    ) {
-        Text(
-            text = "Forecast Unavailable",
-            style = TextStyle(
-                color = GlanceTheme.colors.error,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-        )
-    }
-}
-
-@Composable
-private fun ErrorWideLayout(message: String) {
-    Column(
-        modifier = GlanceModifier.fillMaxSize(),
-        verticalAlignment = Alignment.Vertical.CenterVertically
-    ) {
-        Text(
-            text = "Forecast Error",
-            style = TextStyle(
-                color = GlanceTheme.colors.error,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
-            )
-        )
-        Text(
-            text = message,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurfaceVariant,
+                color = paceColorProvider,
+                fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ),
             maxLines = 1
@@ -520,196 +446,231 @@ private fun ErrorWideLayout(message: String) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Helpers: Bitmap Ring & Adaptive Pace Colors
-// ---------------------------------------------------------------------------
-
-private fun renderGlanceRingBitmap(
-    progress: Float,
-    remainingRatio: Float,
-    isDarkTheme: Boolean = true
-): Bitmap {
-    val size = 96
-    val bitmap = createBitmap(size, size)
-    val canvas = Canvas(bitmap)
-    val strokeWidth = 10f
-    val pad = strokeWidth / 2f + 4f
-    val rect = RectF(pad, pad, size - pad, size - pad)
-
-    val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        this.strokeWidth = strokeWidth
-        color = (if (isDarkTheme) DarkRingTrack else LightRingTrack).toArgb()
+@Composable
+private fun NoActivePromoLayout(layoutType: DatrackWidgetType) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Vertical.CenterVertically
+    ) {
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                text = if (layoutType == DatrackWidgetType.COMPACT_2X1) "No Promo" else "No Active Promo",
+                style = TextStyle(
+                    color = GlanceTheme.colors.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (layoutType == DatrackWidgetType.COMPACT_2X1) 13.sp else 14.sp
+                ),
+                maxLines = 1
+            )
+            if (layoutType != DatrackWidgetType.COMPACT_2X1) {
+                Text(
+                    text = "Tap to set up your prepaid promo",
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    ),
+                    maxLines = 1
+                )
+            }
+        }
+        Text(
+            text = "Set up →",
+            style = TextStyle(
+                color = GlanceTheme.colors.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            ),
+            maxLines = 1
+        )
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        InlineRefreshButton(sizeDp = 24.dp, padDp = 3.dp)
     }
-    canvas.drawCircle(size / 2f, size / 2f, (size - strokeWidth) / 2f - 4f, trackPaint)
-
-    val progressColor = getDataProgressIntColor(remainingRatio, isDarkTheme)
-    val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        this.strokeWidth = strokeWidth
-        strokeCap = Paint.Cap.ROUND
-        color = progressColor
-    }
-    if (progress > 0f) {
-        canvas.drawArc(rect, -90f, progress * 360f, false, progressPaint)
-    }
-    return bitmap
 }
 
 @Composable
-private fun getGlancePaceColor(pace: BurnPace): ColorProvider {
-    return when (pace) {
-        BurnPace.ON_TRACK, BurnPace.CONSERVATIVE -> GlanceTheme.colors.primary
-        BurnPace.BURNING_FAST -> GlanceTheme.colors.secondary
-        BurnPace.EXPIRED, BurnPace.DEPLETED -> GlanceTheme.colors.error
-        BurnPace.INSUFFICIENT_DATA -> GlanceTheme.colors.onSurfaceVariant
+private fun PermissionRequiredLayout(layoutType: DatrackWidgetType) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Vertical.CenterVertically
+    ) {
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                text = if (layoutType == DatrackWidgetType.COMPACT_2X1) "Access Needed" else "Usage Access Needed",
+                style = TextStyle(
+                    color = GlanceTheme.colors.error,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (layoutType == DatrackWidgetType.COMPACT_2X1) 12.sp else 14.sp
+                ),
+                maxLines = 1
+            )
+            if (layoutType != DatrackWidgetType.COMPACT_2X1) {
+                Text(
+                    text = "Tap to allow usage reading in Settings",
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    ),
+                    maxLines = 1
+                )
+            }
+        }
+        Text(
+            text = "Grant →",
+            style = TextStyle(
+                color = GlanceTheme.colors.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            ),
+            maxLines = 1
+        )
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        InlineRefreshButton(sizeDp = 24.dp, padDp = 3.dp)
     }
 }
 
-private fun getGlancePaceLabel(pace: BurnPace, isNoExpiry: Boolean): String {
-    return if (isNoExpiry) {
-        when (pace) {
-            BurnPace.ON_TRACK -> "Pace Normal"
-            BurnPace.CONSERVATIVE -> "Low Burn"
-            BurnPace.BURNING_FAST -> "Fast Burn"
-            BurnPace.EXPIRED -> "Expired"
-            BurnPace.DEPLETED -> "Data Depleted"
-            BurnPace.INSUFFICIENT_DATA -> "Calibrating"
+@Composable
+private fun ErrorLayout(layoutType: DatrackWidgetType, message: String) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Vertical.CenterVertically
+    ) {
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                text = "Forecast Unavailable",
+                style = TextStyle(
+                    color = GlanceTheme.colors.error,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                ),
+                maxLines = 1
+            )
+            if (layoutType != DatrackWidgetType.COMPACT_2X1 && message.isNotBlank()) {
+                Text(
+                    text = message,
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    ),
+                    maxLines = 1
+                )
+            }
         }
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        InlineRefreshButton(sizeDp = 24.dp, padDp = 3.dp)
+    }
+}
+
+private fun remainingRatioFor(state: WidgetState.Success): Float =
+    if (state.totalAllowanceBytes > 0L) {
+        (state.remainingBytes.toFloat() / state.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
     } else {
-        when (pace) {
-            BurnPace.ON_TRACK -> "On Track"
-            BurnPace.CONSERVATIVE -> "Under Pace"
-            BurnPace.BURNING_FAST -> "Burning Fast"
-            BurnPace.EXPIRED -> "Expired"
-            BurnPace.DEPLETED -> "Depleted"
-            BurnPace.INSUFFICIENT_DATA -> "Calibrating"
+        0f
+    }
+
+private fun widgetPaceBadgeLabel(pace: BurnPace, isNoExpiry: Boolean): String = when (pace) {
+    BurnPace.BURNING_FAST -> "Burning Fast"
+    BurnPace.ON_TRACK -> if (isNoExpiry) "Steady" else "On Track"
+    BurnPace.CONSERVATIVE -> if (isNoExpiry) "Light Pace" else "Under Pace"
+    BurnPace.EXPIRED -> "Expired"
+    BurnPace.DEPLETED -> "Depleted"
+    BurnPace.INSUFFICIENT_DATA -> "Calibrating"
+}
+
+private fun widgetRunwayDaysShort(depletion: Long?, now: Long = System.currentTimeMillis()): String? {
+    depletion ?: return null
+    val days = ((depletion - now).coerceAtLeast(0L) / 86_400_000L).toInt()
+    return when {
+        days >= 60 -> ">60d"
+        days >= 1 -> "${days}d left"
+        else -> "<1d left"
+    }
+}
+
+private fun widgetShortStatus(state: WidgetState.Success): String {
+    val simShort = if (state.simSlot == SimSlot.SIM_1) "S1" else "S2"
+    val now = System.currentTimeMillis()
+    val tail = when (state.pace) {
+        BurnPace.EXPIRED -> "Expired"
+        BurnPace.DEPLETED -> "Depleted"
+        BurnPace.INSUFFICIENT_DATA -> "Calibrating"
+        else -> widgetRunwayDaysShort(state.estimatedDepletionTimestamp, now)
+            ?: widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+    }
+    return "$simShort · $tail"
+}
+
+private fun widgetStripStatus(state: WidgetState.Success): String {
+    val label = widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+    val now = System.currentTimeMillis()
+    val runway = when (state.pace) {
+        BurnPace.EXPIRED, BurnPace.DEPLETED, BurnPace.INSUFFICIENT_DATA -> null
+        else -> widgetRunwayDaysShort(state.estimatedDepletionTimestamp, now)
+    }
+    return if (runway != null) "$label · $runway" else label
+}
+
+private fun widgetCardProjection(state: WidgetState.Success, now: Long = System.currentTimeMillis()): String = when (state.pace) {
+    BurnPace.EXPIRED -> "Validity ended"
+    BurnPace.DEPLETED -> "No data left"
+    BurnPace.INSUFFICIENT_DATA -> "Estimating..."
+    else -> {
+        val depletion = state.estimatedDepletionTimestamp
+        when {
+            depletion != null -> "Runs out ${DataFormatter.formatDate(depletion, now)}"
+            state.expirationTimestamp != null -> "Lasts to ${DataFormatter.formatDate(state.expirationTimestamp, now)}"
+            else -> "No expiry"
         }
     }
 }
 
-internal fun renderGlanceSparklineBitmap(
-    remainingBytes: Long,
-    totalAllowanceBytes: Long,
-    dailyBurnRateBytes: Long,
-    estimatedDepletionTimestamp: Long?,
-    expirationTimestamp: Long?,
+/**
+ * Renders a crisp hardware-style segmented fuel gauge bitmap shared between Glance widgets
+ * and the in-app widget gallery previews.
+ */
+internal fun renderSegmentedFuelBarBitmap(
+    remainingRatio: Float,
     pace: BurnPace,
-    now: Long = System.currentTimeMillis(),
+    segments: Int = 24,
+    widthPx: Int = 480,
+    heightPx: Int = 20,
     isDarkTheme: Boolean = true
 ): Bitmap {
-    val width = 240
-    val height = 48
-    val bitmap = createBitmap(width, height)
+    val safeWidth = widthPx.coerceAtLeast(32)
+    val safeHeight = heightPx.coerceAtLeast(6)
+    val safeSegments = segments.coerceAtLeast(4)
+    val bitmap = createBitmap(safeWidth, safeHeight)
     val canvas = Canvas(bitmap)
 
-    val strokeWidth = 3f
-    val padX = 4f
-    val padTop = 6f
-    val padBottom = 6f
-    val drawWidth = width - 2 * padX
-    val drawHeight = height - padTop - padBottom
-
-    val baseLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        this.strokeWidth = 1.5f
-        color = (if (isDarkTheme) DarkRingTrack else LightRingTrack).toArgb()
+    val palette = if (isDarkTheme) TactileDarkColors else TactileLightColors
+    val activeRatio = when (pace) {
+        BurnPace.EXPIRED, BurnPace.DEPLETED -> 0f
+        else -> remainingRatio.coerceIn(0f, 1f)
     }
-    val groundY = height - padBottom
-    canvas.drawLine(padX, groundY, width - padX, groundY, baseLinePaint)
+    val litCount = (activeRatio * safeSegments)
+        .roundToInt()
+        .let { raw -> if (activeRatio > 0.005f && raw == 0) 1 else raw }
+        .coerceIn(0, safeSegments)
 
-    val paceColor = getPaceAccentIntColor(pace, isDarkTheme)
-
-    if (pace == BurnPace.EXPIRED || pace == BurnPace.DEPLETED || remainingBytes <= 0L) {
-        val flatPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            this.strokeWidth = strokeWidth
-            strokeCap = Paint.Cap.ROUND
-            color = paceColor
-        }
-        canvas.drawLine(padX, groundY, width - padX, groundY, flatPaint)
-        return bitmap
-    }
-
-    val totalAllowance = maxOf(1L, totalAllowanceBytes).toDouble()
-    val initialFraction = (remainingBytes.toDouble() / totalAllowance).coerceIn(0.0, 1.0)
-    val initialY = (padTop + (1.0 - initialFraction) * drawHeight).toFloat()
-
-    if (pace == BurnPace.INSUFFICIENT_DATA || dailyBurnRateBytes <= 0L || estimatedDepletionTimestamp == null) {
-        val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            this.strokeWidth = strokeWidth
-            strokeCap = Paint.Cap.ROUND
-            color = paceColor
-            pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
-        }
-        canvas.drawLine(padX, initialY, width - padX, initialY, dashPaint)
-        return bitmap
-    }
-
-    val msUntilDepletion = maxOf(0L, estimatedDepletionTimestamp - now)
-    val daysUntilDepletion = msUntilDepletion.toDouble() / 86_400_000.0
-
-    val horizonDays = if (expirationTimestamp != null && expirationTimestamp > now) {
-        maxOf(0.5, (expirationTimestamp - now).toDouble() / 86_400_000.0)
-    } else {
-        daysUntilDepletion.coerceIn(0.5, 14.0)
-    }
-
-    val numPoints = 8
-    val points = mutableListOf<PointF>()
-    for (i in 0..numPoints) {
-        val frac = i.toDouble() / numPoints.toDouble()
-        val dayOffset = frac * horizonDays
-        val projectedRemaining = maxOf(0.0, remainingBytes.toDouble() - dayOffset * dailyBurnRateBytes.toDouble())
-        val remainingRatio = (projectedRemaining / totalAllowance).coerceIn(0.0, 1.0)
-
-        val x = (padX + frac * drawWidth).toFloat()
-        val y = (padTop + (1.0 - remainingRatio) * drawHeight).toFloat()
-        points.add(PointF(x, y))
-    }
-
-    val strokePath = Path()
-    strokePath.moveTo(points.first().x, points.first().y)
-    for (i in 1 until points.size) {
-        val prev = points[i - 1]
-        val curr = points[i]
-        val midX = (prev.x + curr.x) / 2f
-        val midY = (prev.y + curr.y) / 2f
-        strokePath.quadTo(prev.x, prev.y, midX, midY)
-    }
-    strokePath.lineTo(points.last().x, points.last().y)
-
-    val fillPath = Path(strokePath)
-    fillPath.lineTo(points.last().x, groundY)
-    fillPath.lineTo(points.first().x, groundY)
-    fillPath.close()
-
-    val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val litPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        shader = LinearGradient(
-            0f, padTop,
-            0f, groundY,
-            ColorUtils.setAlphaComponent(paceColor, 68),
-            ColorUtils.setAlphaComponent(paceColor, 0),
-            Shader.TileMode.CLAMP
-        )
+        color = getDataProgressIntColor(activeRatio, isDarkTheme)
     }
-    canvas.drawPath(fillPath, fillPaint)
-
-    val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        this.strokeWidth = strokeWidth
-        strokeCap = Paint.Cap.ROUND
-        color = paceColor
-    }
-    canvas.drawPath(strokePath, strokePaint)
-
-    val startDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = paceColor
+        color = palette.linearTrack.toArgb()
     }
-    canvas.drawCircle(points.first().x, points.first().y, 3.5f, startDotPaint)
+
+    val gap = maxOf(2f, safeWidth.toFloat() / (safeSegments * 4f))
+    val totalGap = gap * (safeSegments - 1)
+    val segWidth = maxOf(2f, (safeWidth.toFloat() - totalGap) / safeSegments.toFloat())
+    val rx = minOf(segWidth / 2f, safeHeight * 0.28f)
+    val rect = RectF()
+
+    for (i in 0 until safeSegments) {
+        val left = i * (segWidth + gap)
+        rect.set(left, 0f, left + segWidth, safeHeight.toFloat())
+        canvas.drawRoundRect(rect, rx, rx, if (i < litCount) litPaint else trackPaint)
+    }
 
     return bitmap
 }

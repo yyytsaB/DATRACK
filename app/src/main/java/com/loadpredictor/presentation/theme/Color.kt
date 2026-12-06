@@ -1,149 +1,166 @@
 package com.loadpredictor.presentation.theme
 
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.loadpredictor.domain.model.BurnPace
 
-// ---------------------------------------------------------------------------
-// Core Surface & Elevation Hierarchy (Near-Black -> Layer 1 -> Layer 2 -> Recessed)
-// ---------------------------------------------------------------------------
-val DarkBackground = Color(0xFF0A0D10)       // Deepest near-black canvas
-val SurfaceBase = DarkBackground
-
-val SurfaceLayer1 = Color(0xFF131722)        // Main cards & dialog surface
-val DarkSurfaceVariant = SurfaceLayer1
-
-val SurfaceLayer2 = Color(0xFF1F2633)        // Elevated tiles, input containers, preset chips
-val DarkSurfaceHighlight = SurfaceLayer2
-
-val SurfaceRecessed = Color(0xFF0C0F16)      // Recessed advisory boxes & chart stage
-val DarkSurface = SurfaceRecessed
-
-val DarkOutline = Color(0xFF262C38)          // Structural card & element border
-val BorderHighlight = Color(0xFF2A3446)      // Subtle top highlight border
-val DarkOutlineVariant = Color(0xFF1A1F29)   // Ultra subtle separators
-
-// ---------------------------------------------------------------------------
-// Typography High & Low Emphasis
-// ---------------------------------------------------------------------------
-val TextHighEmphasis = Color(0xFFFFFFFF)     // Pure crisp white for headers & hero numbers
-val TextMediumEmphasis = Color(0xFF8E99A8)   // Slate gray for labels & body (contrast > 5.9:1)
-val TextLowEmphasis = Color(0xFF64748B)      // Muted slate for captions & timestamps
-
-// ---------------------------------------------------------------------------
-// Light-Card & Light-Widget Surface & Typography Tokens
-// ---------------------------------------------------------------------------
-val LightCardSurface = Color(0xFFFFFFFF)     // Crisp white surface for light widget cards
-val LightCardOutline = Color(0xFFE5EBF2)     // Light gray border
-val TextLightHigh = Color(0xFF10141E)        // Near-black text for light cards
-val TextLightMedium = Color(0xFF4B5563)      // High-contrast slate gray secondary text for light surfaces
-val TextLightLow = Color(0xFF6B7280)         // Muted gray captions for light cards
-val LightRingTrack = Color(0xFFE5EBF2)       // Light ring background track
-val LightLinearTrack = Color(0xFFE9EDF5)     // Light linear progress bar track
-val DarkRingTrack = Color(0xFF222938)        // Dark ring background track
-val DarkLinearTrack = Color(0xFF252D3D)      // Dark linear progress bar track
-
-// ---------------------------------------------------------------------------
-// Primary Brand & Interactive Accent (Teal / Electric Mint)
-// ---------------------------------------------------------------------------
-val MintPrimary = Color(0xFF00F5D4)          // Electric Mint accent for buttons, FAB, focus rings, sliders
-val MintOnPrimary = Color(0xFF0A1513)        // Deep dark text on mint (contrast > 14:1)
-val MintPrimaryContainer = Color(0xFF003B33) // Deep mint container for active chips/badges
-val MintOnPrimaryContainer = Color(0xFF70FCE7)// Bright mint text on deep container (contrast > 9:1)
-val MintGlow = Color(0x6600F5D4)             // Subtle ambient mint glow
-
-// Adaptive Light-Widget Brand & Semantic Tokens (WCAG AA on #FFFFFF)
-val MintPrimaryLight = Color(0xFF008F7A)
-val MintOnPrimaryLight = Color(0xFFFFFFFF)
-val MintPrimaryContainerLight = Color(0xFFD6F7F0)
-val MintOnPrimaryContainerLight = Color(0xFF004D40)
-
-// SIM & Accent Badge Tokens
-val SimBadgeContainer = Color(0xFF142426)
-val SimBadgeBorder = Color(0xFF1B3D3B)
-
-// ---------------------------------------------------------------------------
-// Midnight Purple Alert & Context Palette
-// ---------------------------------------------------------------------------
-val SurfacePurpleTop = Color(0xFF241B44)     // Purple gradient top
-val SurfacePurpleBottom = Color(0xFF16122C)  // Purple gradient bottom
-val AlertCardBackground = SurfacePurpleTop   // Deep midnight purple
-val AlertCardBorder = Color(0xFF3D2D6E)      // Soft violet border
-val AlertCardText = Color(0xFFDDD6FE)        // Soft lavender body text
-val AlertCardIcon = Color(0xFFA78BFA)        // Vibrant violet icon
-val AlertIconContainer = Color(0xFF332463)   // Deep violet icon tile
-val PurpleBadgeBackground = Color(0xFF2D2350)// Lavender/purple pill container
-val PurpleBadgeText = Color(0xFFDDD6FE)      // Lavender pill text
-
-val PurpleGradientBrush = Brush.verticalGradient(
-    listOf(SurfacePurpleTop, SurfacePurpleBottom)
+@Immutable
+data class DatrackColors(
+    val isDark: Boolean,
+    val background: Color,
+    val surface1: Color,
+    val surface2: Color,
+    val surfaceRecessed: Color,
+    val outline: Color,
+    val borderHighlight: Color,
+    val outlineVariant: Color,
+    val textHigh: Color,
+    val textMedium: Color,
+    val textLow: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val simBadgeContainer: Color,
+    val simBadgeBorder: Color,
+    val simBadgeText: Color,
+    val calloutSurface: Color,
+    val calloutBorder: Color,
+    val calloutText: Color,
+    val calloutIcon: Color,
+    val calloutIconContainer: Color,
+    val badgeSurface: Color,
+    val badgeText: Color,
+    val ringTrack: Color,
+    val linearTrack: Color,
+    val chartBarMuted: Color,
+    val chartBarAccent: Color,
+    val chartBarAccentBright: Color,
+    val chartAverageLine: Color,
+    val paceOnTrack: Color,
+    val paceOnTrackContainer: Color,
+    val paceOnTrackText: Color,
+    val paceConservative: Color,
+    val paceConservativeContainer: Color,
+    val paceConservativeText: Color,
+    val paceWarning: Color,
+    val paceWarningContainer: Color,
+    val paceWarningText: Color,
+    val paceCalibrating: Color,
+    val paceCalibratingContainer: Color,
+    val paceCalibratingText: Color,
+    val paceCritical: Color,
+    val paceCriticalContainer: Color,
+    val paceCriticalText: Color
 )
 
-// ---------------------------------------------------------------------------
-// Chart & Visualization Tokens
-// ---------------------------------------------------------------------------
-val ChartBarMuted = Color(0xFF233544)
-val ChartBarTeal = Color(0xFF14B8A6)
-val ChartBarTealBright = Color(0xFF2DD4BF)
-val ChartAverageLine = Color(0xFF263244)
+val TactileDarkColors = DatrackColors(
+    isDark = true,
+    background = Color(0xFF101114),
+    surface1 = Color(0xFF181A1F),
+    surface2 = Color(0xFF23262E),
+    surfaceRecessed = Color(0xFF131519),
+    outline = Color(0xFF2A2E38),
+    borderHighlight = Color(0xFF343946),
+    outlineVariant = Color(0xFF20232B),
+    textHigh = Color(0xFFF5F6F8),
+    textMedium = Color(0xFFA2AAB8),
+    textLow = Color(0xFF7E8796),
+    primary = Color(0xFFFF5C28),
+    onPrimary = Color(0xFF0D0F12),
+    primaryContainer = Color(0xFF3B1A0E),
+    onPrimaryContainer = Color(0xFFFFA07A),
+    simBadgeContainer = Color(0xFF1E2128),
+    simBadgeBorder = Color(0xFF343946),
+    simBadgeText = Color(0xFFF5F6F8),
+    calloutSurface = Color(0xFF1F1916),
+    calloutBorder = Color(0xFF4A2A1E),
+    calloutText = Color(0xFFE8D5CC),
+    calloutIcon = Color(0xFFFF5C28),
+    calloutIconContainer = Color(0xFF381C11),
+    badgeSurface = Color(0xFF281B15),
+    badgeText = Color(0xFFFFB093),
+    ringTrack = Color(0xFF262A34),
+    linearTrack = Color(0xFF262A34),
+    chartBarMuted = Color(0xFF2D323E),
+    chartBarAccent = Color(0xFFFF5C28),
+    chartBarAccentBright = Color(0xFFFF7A4D),
+    chartAverageLine = Color(0xFF3B4150),
+    paceOnTrack = Color(0xFF10D876),
+    paceOnTrackContainer = Color(0xFF0B2E1E),
+    paceOnTrackText = Color(0xFF6CF0AD),
+    paceConservative = Color(0xFF38BDF8),
+    paceConservativeContainer = Color(0xFF0C2A3B),
+    paceConservativeText = Color(0xFF7DD3FC),
+    paceWarning = Color(0xFFFFB020),
+    paceWarningContainer = Color(0xFF332409),
+    paceWarningText = Color(0xFFFFD175),
+    paceCalibrating = Color(0xFFA78BFA),
+    paceCalibratingContainer = Color(0xFF231C3A),
+    paceCalibratingText = Color(0xFFDDD6FE),
+    paceCritical = Color(0xFFFF4D4F),
+    paceCriticalContainer = Color(0xFF3B1316),
+    paceCriticalText = Color(0xFFFFADA8)
+)
 
-// ---------------------------------------------------------------------------
-// Semantic Pace Status & M3 Container Contrast Tokens
-// ---------------------------------------------------------------------------
-val PaceOnTrack = Color(0xFF05D686)          // Crisp Emerald Green
-val PaceOnTrackContainer = Color(0xFF063D28) // Deep emerald background
-val PaceOnTrackText = Color(0xFF6EE7B7)      // Light emerald text
-val OnTertiaryDark = Color(0xFF003820)
+val TactileLightColors = DatrackColors(
+    isDark = false,
+    background = Color(0xFFF2F3F5),
+    surface1 = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFE9ECEF),
+    surfaceRecessed = Color(0xFFE4E7EC),
+    outline = Color(0xFFD1D6DE),
+    borderHighlight = Color(0xFFC4CBD6),
+    outlineVariant = Color(0xFFE2E6EC),
+    textHigh = Color(0xFF111316),
+    textMedium = Color(0xFF4B5362),
+    textLow = Color(0xFF5D6676),
+    primary = Color(0xFFCF3408),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFDECE6),
+    onPrimaryContainer = Color(0xFF8F2203),
+    simBadgeContainer = Color(0xFFECEFF3),
+    simBadgeBorder = Color(0xFFD1D6DE),
+    simBadgeText = Color(0xFF111316),
+    calloutSurface = Color(0xFFFFF5F2),
+    calloutBorder = Color(0xFFF5C2B3),
+    calloutText = Color(0xFF4A2418),
+    calloutIcon = Color(0xFFCF3408),
+    calloutIconContainer = Color(0xFFFDECE6),
+    badgeSurface = Color(0xFFFDECE6),
+    badgeText = Color(0xFF8F2203),
+    ringTrack = Color(0xFFDDE2EA),
+    linearTrack = Color(0xFFDDE2EA),
+    chartBarMuted = Color(0xFFCBD2DE),
+    chartBarAccent = Color(0xFFCF3408),
+    chartBarAccentBright = Color(0xFFE3491E),
+    chartAverageLine = Color(0xFFB4BCC9),
+    paceOnTrack = Color(0xFF0A8A4B),
+    paceOnTrackContainer = Color(0xFFDCFCEB),
+    paceOnTrackText = Color(0xFF065F33),
+    paceConservative = Color(0xFF0369A1),
+    paceConservativeContainer = Color(0xFFE0F2FE),
+    paceConservativeText = Color(0xFF075985),
+    paceWarning = Color(0xFFB45309),
+    paceWarningContainer = Color(0xFFFEF3C7),
+    paceWarningText = Color(0xFF78350F),
+    paceCalibrating = Color(0xFF6D28D9),
+    paceCalibratingContainer = Color(0xFFEDE9FE),
+    paceCalibratingText = Color(0xFF4C1D95),
+    paceCritical = Color(0xFFC81E1E),
+    paceCriticalContainer = Color(0xFFFEE2E2),
+    paceCriticalText = Color(0xFF991B1B)
+)
 
-val PaceConservative = Color(0xFF38BDF8)     // Sky Cyan Blue
-val PaceConservativeContainer = Color(0xFF0C3B52)// Deep cyan background
-val PaceConservativeText = Color(0xFF7DD3FC) // Light cyan text
-val OnSecondaryDark = Color(0xFF003548)
-
-val PaceWarning = Color(0xFFFF9F43)          // Burning-fast amber orange
-val PaceWarningContainer = Color(0xFF2E2016) // Deep warning container
-val PaceWarningText = Color(0xFFFFB870)
-
-val PaceCalibrating = Color(0xFFFBBF24)      // Warm Amber Gold
-val PaceCalibratingContainer = Color(0xFF3D2E0A)// Deep amber background
-val PaceCalibratingText = Color(0xFFFDE68A)  // Light amber text
-
-val PaceCritical = Color(0xFFFF5353)         // Coral Red
-val PaceCriticalContainer = Color(0xFF4A1515)// Deep red background
-val PaceCriticalText = Color(0xFFFFB4B4)     // Light red text
-
-// Light-Widget Pace Accents
-val PaceOnTrackLight = Color(0xFF048A55)
-val PaceConservativeLight = Color(0xFF0284C7)
-val PaceWarningLight = Color(0xFFB45309)
-val PaceCriticalLight = Color(0xFFD92D20)
-val PaceCalibratingLight = Color(0xFF64748B)
-
-// Progress Progression Thresholds
-val ProgressYellow = Color(0xFFFACC15)
-val ProgressOrange = PaceWarning
-val ProgressRed = Color(0xFFFF4D4D)
-
-// ---------------------------------------------------------------------------
-// Dynamic Allowance Progression & Pace Color Mapping
-// ---------------------------------------------------------------------------
 fun getDataProgressColor(remainingRatio: Float, isDarkTheme: Boolean = true): Color {
+    val palette = if (isDarkTheme) TactileDarkColors else TactileLightColors
     val ratio = remainingRatio.coerceIn(0f, 1f)
-    return if (isDarkTheme) {
-        when {
-            ratio > 0.50f -> MintPrimary
-            ratio > 0.25f -> ProgressYellow
-            ratio > 0.10f -> ProgressOrange
-            else -> ProgressRed
-        }
-    } else {
-        when {
-            ratio > 0.50f -> MintPrimaryLight
-            ratio > 0.25f -> PaceWarningLight
-            ratio > 0.10f -> PaceWarningLight
-            else -> PaceCriticalLight
-        }
+    return when {
+        ratio > 0.50f -> palette.paceOnTrack
+        ratio > 0.25f -> palette.paceWarning
+        ratio > 0.10f -> palette.primary
+        else -> palette.paceCritical
     }
 }
 
@@ -151,22 +168,13 @@ fun getDataProgressIntColor(remainingRatio: Float, isDarkTheme: Boolean = true):
     getDataProgressColor(remainingRatio, isDarkTheme).toArgb()
 
 fun getPaceAccentColor(pace: BurnPace, isDarkTheme: Boolean = true): Color {
-    return if (isDarkTheme) {
-        when (pace) {
-            BurnPace.ON_TRACK -> MintPrimary
-            BurnPace.CONSERVATIVE -> PaceConservative
-            BurnPace.BURNING_FAST -> PaceWarning
-            BurnPace.EXPIRED, BurnPace.DEPLETED -> PaceCritical
-            BurnPace.INSUFFICIENT_DATA -> PaceCalibrating
-        }
-    } else {
-        when (pace) {
-            BurnPace.ON_TRACK -> MintPrimaryLight
-            BurnPace.CONSERVATIVE -> PaceConservativeLight
-            BurnPace.BURNING_FAST -> PaceWarningLight
-            BurnPace.EXPIRED, BurnPace.DEPLETED -> PaceCriticalLight
-            BurnPace.INSUFFICIENT_DATA -> PaceCalibratingLight
-        }
+    val palette = if (isDarkTheme) TactileDarkColors else TactileLightColors
+    return when (pace) {
+        BurnPace.ON_TRACK -> palette.paceOnTrack
+        BurnPace.CONSERVATIVE -> palette.paceConservative
+        BurnPace.BURNING_FAST -> palette.paceWarning
+        BurnPace.EXPIRED, BurnPace.DEPLETED -> palette.paceCritical
+        BurnPace.INSUFFICIENT_DATA -> palette.paceCalibrating
     }
 }
 

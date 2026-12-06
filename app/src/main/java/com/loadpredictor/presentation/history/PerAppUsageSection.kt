@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,21 +45,8 @@ import androidx.core.graphics.drawable.toBitmap
 import com.loadpredictor.domain.model.HistoryAppAttributionSummary
 import com.loadpredictor.domain.model.MobileUidUsage
 import com.loadpredictor.presentation.common.UsageChartMath
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.ChartBarTealBright
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.MintPrimaryContainer
-import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PaceCriticalContainer
-import com.loadpredictor.presentation.theme.PaceCriticalText
-import com.loadpredictor.presentation.theme.SurfaceLayer2
-import com.loadpredictor.presentation.theme.SurfaceRecessed
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 import java.util.Locale
 
@@ -70,6 +56,7 @@ fun HistoryBreakdownTabRow(
     onSelectTab: (HistoryBreakdownTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -79,8 +66,8 @@ fun HistoryBreakdownTabRow(
             Surface(
                 onClick = { onSelectTab(tab) },
                 shape = RoundedCornerShape(12.dp),
-                color = if (isSelected) MintPrimaryContainer else SurfaceLayer2,
-                border = BorderStroke(1.dp, if (isSelected) MintPrimary else BorderHighlight),
+                color = if (isSelected) colors.primaryContainer else colors.surface2,
+                border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outline),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
@@ -94,7 +81,7 @@ fun HistoryBreakdownTabRow(
                         text = tab.label,
                         fontSize = 13.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) MintPrimary else TextMediumEmphasis
+                        color = if (isSelected) colors.onPrimaryContainer else colors.textMedium
                     )
                 }
             }
@@ -107,11 +94,12 @@ fun PerAppAttributionSummaryCard(
     summary: HistoryAppAttributionSummary,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = SurfaceRecessed,
-        border = BorderStroke(1.dp, BorderHighlight)
+        color = colors.surfaceRecessed,
+        border = BorderStroke(1.dp, colors.outline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -125,14 +113,14 @@ fun PerAppAttributionSummaryCard(
                 Text(
                     text = "App-attributed total",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
                 Text(
                     text = DataFormatter.formatBytes(summary.attributedTotalBytes),
                     style = MaterialTheme.typography.titleSmall,
-                    fontFamily = DmMonoFontFamily,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.Bold,
-                    color = MintPrimary
+                    color = colors.primary
                 )
             }
             Row(
@@ -143,28 +131,28 @@ fun PerAppAttributionSummaryCard(
                 Text(
                     text = "Device mobile total",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
                 Text(
                     text = DataFormatter.formatBytes(summary.deviceTotalBytes),
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = DmMonoFontFamily,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextHighEmphasis
+                    color = colors.textHigh
                 )
             }
             if (summary.exceedsDeviceTotal) {
                 Text(
                     text = "App totals exceed device total — Android UID counters and delayed stats can differ.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
             } else if (summary.unattributedDiffBytes > 0L) {
                 Text(
                     text = "${DataFormatter.formatBytes(summary.unattributedDiffBytes)} unattributed difference",
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = DmMonoFontFamily,
-                    color = TextMediumEmphasis
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.textMedium
                 )
             }
             Row(
@@ -174,13 +162,13 @@ fun PerAppAttributionSummaryCard(
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = null,
-                    tint = TextLowEmphasis,
+                    tint = colors.textLow,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Grouped by Android UID across SIMs. Shared UIDs and some non-launcher apps may be unlabeled.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextLowEmphasis
+                    color = colors.textLow
                 )
             }
         }
@@ -194,6 +182,7 @@ fun PerAppUsageRow(
     shareFraction: Float,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     val iconBitmap = remember(row.packageName) {
         row.packageName?.let { pkg ->
@@ -222,8 +211,8 @@ fun PerAppUsageRow(
         Surface(
             modifier = Modifier.size(38.dp),
             shape = RoundedCornerShape(10.dp),
-            color = SurfaceRecessed,
-            border = BorderStroke(1.dp, BorderHighlight)
+            color = colors.surfaceRecessed,
+            border = BorderStroke(1.dp, colors.outline)
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 if (iconBitmap != null) {
@@ -244,7 +233,7 @@ fun PerAppUsageRow(
                     Icon(
                         imageVector = fallbackIcon,
                         contentDescription = null,
-                        tint = MintPrimary,
+                        tint = colors.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -263,7 +252,7 @@ fun PerAppUsageRow(
                 Text(
                     text = row.label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextHighEmphasis,
+                    color = colors.textHigh,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
@@ -271,23 +260,23 @@ fun PerAppUsageRow(
                 Text(
                     text = DataFormatter.formatBytes(row.bytes),
                     fontSize = 13.sp,
-                    fontFamily = DmMonoFontFamily,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.Bold,
-                    color = TextHighEmphasis
+                    color = colors.textHigh
                 )
             }
             Text(
                 text = "$shareText · UID ${row.uid}",
                 fontSize = 11.sp,
-                fontFamily = DmMonoFontFamily,
-                color = TextLowEmphasis
+                fontFamily = JetBrainsMonoFontFamily,
+                color = colors.textLow
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(5.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(DarkLinearTrack)
+                    .background(colors.linearTrack)
             ) {
                 if (barFraction > 0f) {
                     Box(
@@ -295,7 +284,7 @@ fun PerAppUsageRow(
                             .fillMaxWidth(barFraction)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(3.dp))
-                            .background(ChartBarTealBright)
+                            .background(colors.chartBarAccent)
                     )
                 }
             }
@@ -309,11 +298,12 @@ fun PerAppUsageErrorCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = PaceCriticalContainer,
-        border = BorderStroke(1.dp, PaceCritical.copy(alpha = 0.4f))
+        color = colors.paceCriticalContainer,
+        border = BorderStroke(1.dp, colors.paceCritical.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -326,12 +316,12 @@ fun PerAppUsageErrorCard(
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = null,
-                    tint = PaceCriticalText
+                    tint = colors.paceCriticalText
                 )
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PaceCriticalText
+                    color = colors.paceCriticalText
                 )
             }
             Button(
@@ -339,8 +329,8 @@ fun PerAppUsageErrorCard(
                 modifier = Modifier.heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MintPrimary,
-                    contentColor = MintOnPrimary
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
                 )
             ) {
                 Text("Retry", fontWeight = FontWeight.Bold)

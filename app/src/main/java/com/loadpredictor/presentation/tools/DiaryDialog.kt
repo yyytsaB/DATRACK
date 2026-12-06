@@ -28,9 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loadpredictor.domain.model.Promo
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.util.DataFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,6 +44,7 @@ fun DiaryDialog(
     promo: Promo,
     onDismiss: () -> Unit
 ) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     val viewModel: DiaryViewModel = viewModel(
         key = "diary_${promo.id}",
@@ -169,7 +168,7 @@ fun DiaryDialog(
                     Text(
                         text = "${snapshot.buckets.size} day(s) · ${snapshot.window.zone.id} · measured $measuredTime",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextMediumEmphasis
+                        color = colors.textMedium
                     )
                 }
                 item {
@@ -206,20 +205,20 @@ fun DiaryDialog(
                                     Text(
                                         text = "${DataFormatter.formatBytes(device - attributed)} unattributed difference",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TextMediumEmphasis
+                                        color = colors.textMedium
                                     )
                                 }
                                 if (attributed > device) {
                                     Text(
                                         text = "App totals exceed the device total. Android attribution and delayed readings may differ.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = TextMediumEmphasis
+                                        color = colors.textMedium
                                     )
                                 }
                                 Text(
                                     text = uiState.attributionStatus,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextMediumEmphasis
+                                    color = colors.textMedium
                                 )
                             }
                         }
@@ -266,22 +265,23 @@ private fun UsageRow(
     fraction: Float,
     detail: String? = null
 ) {
+    val colors = DatrackTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ToolValue(label, value)
         detail?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = TextMediumEmphasis)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMedium)
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(4.dp)
-                .background(DarkLinearTrack, RoundedCornerShape(2.dp))
+                .background(colors.linearTrack, RoundedCornerShape(2.dp))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                     .fillMaxHeight()
-                    .background(MintPrimary, RoundedCornerShape(2.dp))
+                    .background(colors.primary, RoundedCornerShape(2.dp))
             )
         }
     }

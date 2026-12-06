@@ -36,19 +36,8 @@ import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.DualSimTimeline
 import com.loadpredictor.domain.model.DualSimTimelineEntry
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.DarkOutlineVariant
-import com.loadpredictor.presentation.theme.DmMonoFontFamily
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.PaceConservative
-import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PaceOnTrack
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.SurfaceRecessed
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 
 @Composable
@@ -57,13 +46,14 @@ fun DualSimTimelineCard(
     modifier: Modifier = Modifier
 ) {
     if (!timeline.hasBothSims) return
+    val colors = DatrackTheme.colors
     val now = System.currentTimeMillis()
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
-        border = BorderStroke(1.dp, BorderHighlight)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface1),
+        border = BorderStroke(1.dp, colors.outline)
     ) {
         Column(
             modifier = Modifier
@@ -83,22 +73,22 @@ fun DualSimTimelineCard(
                     Icon(
                         imageVector = Icons.Default.SimCard,
                         contentDescription = null,
-                        tint = MintPrimary,
+                        tint = colors.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Dual-SIM Timeline",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextHighEmphasis
+                        color = colors.textHigh
                     )
                 }
                 Text(
                     text = "${DataFormatter.formatBytes(timeline.totalRemainingBytes)} total",
                     style = MaterialTheme.typography.titleSmall,
-                    fontFamily = DmMonoFontFamily,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.Bold,
-                    color = MintPrimary
+                    color = colors.primary
                 )
             }
 
@@ -110,14 +100,14 @@ fun DualSimTimelineCard(
                     slotTitle = "SIM 1",
                     promoCount = timeline.sim1Count,
                     remainingBytes = timeline.sim1RemainingBytes,
-                    accentColor = PaceOnTrack,
+                    accentColor = colors.paceOnTrack,
                     modifier = Modifier.weight(1f)
                 )
                 SimSummaryTile(
                     slotTitle = "SIM 2",
                     promoCount = timeline.sim2Count,
                     remainingBytes = timeline.sim2RemainingBytes,
-                    accentColor = PaceConservative,
+                    accentColor = colors.paceConservative,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -136,13 +126,13 @@ fun DualSimTimelineCard(
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = null,
-                    tint = TextLowEmphasis,
+                    tint = colors.textLow,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Planning view only · Android 10+ measures mobile data device-wide across SIMs. Inactive SIM balances reflect their last synced snapshot.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextLowEmphasis,
+                    color = colors.textLow,
                     lineHeight = 16.sp
                 )
             }
@@ -158,11 +148,12 @@ private fun SimSummaryTile(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceRecessed,
-        border = BorderStroke(1.dp, DarkOutlineVariant)
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceRecessed,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -181,20 +172,20 @@ private fun SimSummaryTile(
                     text = slotTitle,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = TextMediumEmphasis
+                    color = colors.textMedium
                 )
             }
             Text(
                 text = DataFormatter.formatBytes(remainingBytes),
                 style = MaterialTheme.typography.titleMedium,
-                fontFamily = DmMonoFontFamily,
+                fontFamily = JetBrainsMonoFontFamily,
                 fontWeight = FontWeight.Bold,
-                color = TextHighEmphasis
+                color = colors.textHigh
             )
             Text(
                 text = "$promoCount ${if (promoCount == 1) "promo" else "promos"}",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextLowEmphasis
+                color = colors.textLow
             )
         }
     }
@@ -205,11 +196,12 @@ private fun TimelineEntryRow(
     entry: DualSimTimelineEntry,
     now: Long
 ) {
+    val colors = DatrackTheme.colors
     val simTag = if (entry.promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
     val accent = when {
-        entry.isExpired -> PaceCritical
-        entry.promo.simSlot == SimSlot.SIM_1 -> PaceOnTrack
-        else -> PaceConservative
+        entry.isExpired -> colors.paceCritical
+        entry.promo.simSlot == SimSlot.SIM_1 -> colors.paceOnTrack
+        else -> colors.paceConservative
     }
     val horizonText = when {
         entry.isExpired -> "Expired"
@@ -229,8 +221,8 @@ private fun TimelineEntryRow(
             ) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = SurfaceRecessed,
-                    border = BorderStroke(1.dp, DarkOutlineVariant)
+                    color = colors.surfaceRecessed,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
                     Text(
                         text = simTag,
@@ -245,7 +237,7 @@ private fun TimelineEntryRow(
                     text = entry.promo.name,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextHighEmphasis,
+                    color = colors.textHigh,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -255,7 +247,7 @@ private fun TimelineEntryRow(
                     Box(
                         modifier = Modifier
                             .size(6.dp)
-                            .background(MintPrimary, CircleShape)
+                            .background(colors.primary, CircleShape)
                     )
                 }
             }
@@ -263,9 +255,9 @@ private fun TimelineEntryRow(
             Text(
                 text = DataFormatter.formatBytes(entry.remainingBytes),
                 fontSize = 12.sp,
-                fontFamily = DmMonoFontFamily,
+                fontFamily = JetBrainsMonoFontFamily,
                 fontWeight = FontWeight.Bold,
-                color = if (entry.isExpired) PaceCritical else TextHighEmphasis
+                color = if (entry.isExpired) colors.paceCritical else colors.textHigh
             )
         }
 
@@ -279,7 +271,7 @@ private fun TimelineEntryRow(
                     .weight(1f)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(DarkLinearTrack)
+                    .background(colors.linearTrack)
             ) {
                 if (entry.remainingRatio > 0f && !entry.isExpired) {
                     Box(
@@ -295,8 +287,8 @@ private fun TimelineEntryRow(
             Text(
                 text = horizonText,
                 fontSize = 11.sp,
-                fontFamily = DmMonoFontFamily,
-                color = if (entry.isExpired) PaceCritical else TextLowEmphasis
+                fontFamily = JetBrainsMonoFontFamily,
+                color = if (entry.isExpired) colors.paceCritical else colors.textLow
             )
         }
     }

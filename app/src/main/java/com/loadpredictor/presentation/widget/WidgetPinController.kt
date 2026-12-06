@@ -6,7 +6,7 @@ import android.content.Context
 
 interface WidgetPinController {
     fun isPinSupported(): Boolean
-    fun requestPinWidget(): Boolean
+    fun requestPinWidget(type: DatrackWidgetType = DatrackWidgetType.WIDE_4X1): Boolean
 }
 
 class AndroidWidgetPinController(context: Context) : WidgetPinController {
@@ -19,10 +19,15 @@ class AndroidWidgetPinController(context: Context) : WidgetPinController {
         false
     }
 
-    override fun requestPinWidget(): Boolean = try {
+    override fun requestPinWidget(type: DatrackWidgetType): Boolean = try {
         val manager = AppWidgetManager.getInstance(appContext)
         if (manager != null && manager.isRequestPinAppWidgetSupported) {
-            val provider = ComponentName(appContext, LoadPredictorWidgetReceiver::class.java)
+            val receiverClass = when (type) {
+                DatrackWidgetType.WIDE_4X1 -> DatrackWideWidgetReceiver::class.java
+                DatrackWidgetType.COMPACT_2X1 -> LoadPredictorWidgetReceiver::class.java
+                DatrackWidgetType.CARD_4X2 -> DatrackCardWidgetReceiver::class.java
+            }
+            val provider = ComponentName(appContext, receiverClass)
             manager.requestPinAppWidget(provider, null, null)
         } else {
             false

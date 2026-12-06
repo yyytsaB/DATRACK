@@ -32,24 +32,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadpredictor.domain.model.HistoryTimeRange
-import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.tools.DiaryDialog
 import com.loadpredictor.presentation.tools.ToolActionRow
 import com.loadpredictor.presentation.tools.ToolNotice
 import com.loadpredictor.util.DataFormatter
 
-/**
- * Screen presenting device mobile data consumption history with daily and per-app breakdowns.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showDiary by remember { mutableStateOf(false) }
     if (showDiary) {
@@ -60,7 +55,7 @@ fun HistoryScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = DarkBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -68,12 +63,12 @@ fun HistoryScreen(
                         text = "Usage History",
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = TextHighEmphasis
+                        color = colors.textHigh
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkBackground,
-                    titleContentColor = TextHighEmphasis
+                    containerColor = colors.background,
+                    titleContentColor = colors.textHigh
                 )
             )
         }
@@ -85,7 +80,7 @@ fun HistoryScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MintPrimary)
+                CircularProgressIndicator(color = colors.primary)
             }
         } else {
             LazyColumn(
@@ -106,7 +101,7 @@ fun HistoryScreen(
                     }
                 }
                 uiState.errorMessage?.let { message ->
-                    item { Text(message, color = MaterialTheme.colorScheme.error) }
+                    item { Text(message, color = colors.paceCritical) }
                 }
                 item {
                     val promoTitle = uiState.activePromo?.name ?: "All Mobile Data"
@@ -127,7 +122,7 @@ fun HistoryScreen(
                             text = "$promoTitle • $dateRangeStr",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextHighEmphasis
+                            color = colors.textHigh
                         )
 
                         val peakBucket = uiState.peakDayBucket
@@ -147,7 +142,7 @@ fun HistoryScreen(
                     if (uiState.selectedRange == HistoryTimeRange.LIFETIME) {
                         Text(
                             text = "Lifetime view is limited to the last 90 days.",
-                            color = TextMediumEmphasis,
+                            color = colors.textMedium,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -180,12 +175,12 @@ fun HistoryScreen(
                                 text = "Daily Breakdown",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = TextHighEmphasis
+                                color = colors.textHigh
                             )
                             Text(
                                 text = "${uiState.dailyBuckets.size} days",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextMediumEmphasis
+                                color = colors.textMedium
                             )
                         }
                     }
@@ -211,7 +206,7 @@ fun HistoryScreen(
                                         .padding(vertical = 24.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    CircularProgressIndicator(color = MintPrimary)
+                                    CircularProgressIndicator(color = colors.primary)
                                 }
                             }
                         }

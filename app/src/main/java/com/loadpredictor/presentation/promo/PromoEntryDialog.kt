@@ -37,15 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintOnPrimaryContainer
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.MintPrimaryContainer
-import com.loadpredictor.presentation.theme.SurfaceLayer2
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.tools.ToolChoices
 import com.loadpredictor.presentation.tools.ToolNotice
 import com.loadpredictor.presentation.tools.ToolPrimary
@@ -83,6 +75,7 @@ fun PromoEntryDialog(
         existingPromo: Promo?
     ) -> Unit
 ) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     var exactExpiry by rememberSaveable { mutableStateOf(promoToEdit?.expirationTimestamp) }
     val isEditMode = promoToEdit != null
@@ -299,12 +292,12 @@ fun PromoEntryDialog(
                                 null
                             },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            border = BorderStroke(1.dp, if (selected) MintPrimaryContainer else TextLowEmphasis),
+                            border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MintPrimaryContainer,
-                                selectedLabelColor = MintOnPrimaryContainer,
-                                selectedLeadingIconColor = MintOnPrimaryContainer,
-                                labelColor = TextMediumEmphasis
+                                selectedContainerColor = colors.primaryContainer,
+                                selectedLabelColor = colors.onPrimaryContainer,
+                                selectedLeadingIconColor = colors.onPrimaryContainer,
+                                labelColor = colors.textMedium
                             )
                         )
                     }
@@ -369,7 +362,7 @@ fun PromoEntryDialog(
                     text = "No Expiration",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
-                    color = if (isNoExpiry) MintPrimary else TextHighEmphasis
+                    color = if (isNoExpiry) colors.primary else colors.textHigh
                 )
                 Switch(
                     checked = isNoExpiry,
@@ -379,11 +372,11 @@ fun PromoEntryDialog(
                         validationError = null
                     },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MintOnPrimary,
-                        checkedTrackColor = MintPrimary,
-                        uncheckedThumbColor = TextMediumEmphasis,
-                        uncheckedTrackColor = SurfaceLayer2,
-                        uncheckedBorderColor = DarkOutline
+                        checkedThumbColor = colors.onPrimary,
+                        checkedTrackColor = colors.primary,
+                        uncheckedThumbColor = colors.textMedium,
+                        uncheckedTrackColor = colors.surface2,
+                        uncheckedBorderColor = colors.outline
                     )
                 )
             }
@@ -493,6 +486,7 @@ private fun UnitChoicePair(
     enabled: Boolean,
     onUnitSelected: (DataUnit) -> Unit
 ) {
+    val colors = DatrackTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DataUnit.entries.forEach { unit ->
             val selected = unit == selectedUnit
@@ -507,12 +501,12 @@ private fun UnitChoicePair(
                     null
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
-                border = BorderStroke(1.dp, if (selected) MintPrimaryContainer else TextLowEmphasis),
+                border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MintPrimaryContainer,
-                    selectedLabelColor = MintOnPrimaryContainer,
-                    selectedLeadingIconColor = MintOnPrimaryContainer,
-                    labelColor = TextMediumEmphasis
+                    selectedContainerColor = colors.primaryContainer,
+                    selectedLabelColor = colors.onPrimaryContainer,
+                    selectedLeadingIconColor = colors.onPrimaryContainer,
+                    labelColor = colors.textMedium
                 )
             )
         }

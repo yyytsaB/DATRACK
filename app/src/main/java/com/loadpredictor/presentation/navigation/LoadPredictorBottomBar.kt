@@ -1,9 +1,7 @@
 package com.loadpredictor.presentation.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -13,16 +11,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.MintPrimaryContainer
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 
 @Composable
 fun LoadPredictorBottomBar(
@@ -30,10 +22,11 @@ fun LoadPredictorBottomBar(
     onNavigateToDestination: (NavDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = DatrackTheme.colors
     Box(modifier = modifier.fillMaxWidth()) {
         NavigationBar(
-            containerColor = DarkBackground,
-            contentColor = TextHighEmphasis,
+            containerColor = colors.background,
+            contentColor = colors.textHigh,
             tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -57,11 +50,11 @@ fun LoadPredictorBottomBar(
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MintPrimary,
-                        selectedTextColor = MintPrimary,
-                        unselectedIconColor = TextLowEmphasis,
-                        unselectedTextColor = TextLowEmphasis,
-                        indicatorColor = MintPrimaryContainer.copy(alpha = 0.4f)
+                        selectedIconColor = colors.primary,
+                        selectedTextColor = colors.primary,
+                        unselectedIconColor = colors.textLow,
+                        unselectedTextColor = colors.textLow,
+                        indicatorColor = colors.primaryContainer
                     )
                 )
             }
@@ -69,7 +62,7 @@ fun LoadPredictorBottomBar(
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
             thickness = 1.dp,
-            color = DarkOutline
+            color = colors.outline
         )
     }
 }

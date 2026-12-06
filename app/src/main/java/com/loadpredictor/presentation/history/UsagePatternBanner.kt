@@ -24,31 +24,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.loadpredictor.domain.model.PatternType
 import com.loadpredictor.domain.model.UsagePatternInsight
-import com.loadpredictor.presentation.theme.DarkOutlineVariant
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.SurfaceRecessed
-import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 
-/**
- * Clean behavioral insight banner comparing weekday vs weekend data consumption patterns.
- *
- * Automatically stays hidden when [patternInsight] is [UsagePatternInsight.InsufficientData].
- */
 @Composable
 fun UsagePatternBanner(
     patternInsight: UsagePatternInsight,
     modifier: Modifier = Modifier
 ) {
     val pattern = patternInsight as? UsagePatternInsight.Pattern ?: return
+    val colors = DatrackTheme.colors
 
     Surface(
-        color = SurfaceRecessed,
+        color = colors.surfaceRecessed,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, DarkOutlineVariant),
+        border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -59,7 +49,7 @@ fun UsagePatternBanner(
                 modifier = Modifier
                     .size(32.dp)
                     .background(
-                        color = SurfaceLayer1,
+                        color = colors.surface1,
                         shape = RoundedCornerShape(10.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -67,7 +57,7 @@ fun UsagePatternBanner(
                 Icon(
                     imageVector = Icons.Default.DateRange,
                     contentDescription = "Usage Pattern",
-                    tint = MintPrimary,
+                    tint = colors.primary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -79,13 +69,13 @@ fun UsagePatternBanner(
                     text = "Weekly Pattern",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MintPrimary,
+                    color = colors.primary,
                     fontSize = 11.sp
                 )
                 Text(
                     text = pattern.summary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextHighEmphasis,
+                    color = colors.textHigh,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )

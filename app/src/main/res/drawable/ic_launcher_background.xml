@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Matte Carbon instrument casing -->
+    <path
+        android:fillColor="#111316"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+    <!-- Subtle concentric dial bezel safely inside all adaptive icon masks -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1D2028"
+        android:strokeWidth="1.5"
+        android:pathData="M54,19 A35,35 0 1,0 54,89 A35,35 0 1,0 54,19 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2A2E38"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,15 L54,18 M54,90 L54,93 M15,54 L18,54 M90,54 L93,54" />
+</vector>

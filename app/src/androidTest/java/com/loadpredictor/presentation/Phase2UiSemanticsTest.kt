@@ -186,12 +186,41 @@ class Phase2UiSemanticsTest {
     }
 
     @Test
+    fun homeScreen_lightTheme_rendersHeroAndTopAppBarAction() {
+        val forecast = sampleForecast(remainingBytes = 4L * 1024L * 1024L * 1024L)
+        composeRule.setContent {
+            LoadPredictorTheme(darkTheme = false) {
+                MainScreenContent(
+                    uiState = MainUiState(
+                        isUsagePermissionGranted = true,
+                        activePromo = forecast.promo,
+                        forecastResult = BurnForecastResult.Success(forecast),
+                        dailyUsageBreakdown = emptyList(),
+                        lastSuccessfulForecast = forecast,
+                        isLoading = false
+                    ),
+                    onGrantPermissionClick = {},
+                    onNavigateToPromos = {},
+                    onNavigateToHistory = {},
+                    onOpenDataTools = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("DATRACK").assertExists()
+        composeRule.onNodeWithContentDescription("Data and support").assertExists()
+        composeRule.onNodeWithText("4.0").assertExists()
+        composeRule.onNodeWithText("GB").assertExists()
+        composeRule.onNodeWithText("of 24.0 GB").assertExists()
+    }
+
+    @Test
     fun widgetsGallery_showsSampleBannerWhenUnconfigured() {
         composeRule.setContent {
             LoadPredictorTheme {
                 WidgetsScreenContent(
                     uiState = WidgetsUiState(activeForecast = null, isPinSupported = true),
-                    onPinWidget = { true }
+                    onPinWidget = { _ -> true }
                 )
             }
         }
@@ -199,7 +228,9 @@ class Phase2UiSemanticsTest {
         composeRule.onNodeWithText(
             "Sample preview · Add an active promo to preview your live balance."
         ).assertExists()
-        composeRule.onNodeWithText("Pin widget to home screen").assertExists()
+        composeRule.onNodeWithText("Pin 4×1 Strip").assertExists()
+        composeRule.onNodeWithText("Pin 2×1 Mini").assertExists()
+        composeRule.onNodeWithText("Pin 4×2 Card").performScrollTo().assertExists()
     }
 
     @Test
@@ -211,12 +242,14 @@ class Phase2UiSemanticsTest {
                         activeForecast = sampleForecast(),
                         isPinSupported = true
                     ),
-                    onPinWidget = { true }
+                    onPinWidget = { _ -> true }
                 )
             }
         }
 
         composeRule.onNodeWithText("Sample preview", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("Pin widget to home screen").assertExists()
+        composeRule.onNodeWithText("Pin 4×1 Strip").assertExists()
+        composeRule.onNodeWithText("Pin 2×1 Mini").assertExists()
+        composeRule.onNodeWithText("Pin 4×2 Card").performScrollTo().assertExists()
     }
 }

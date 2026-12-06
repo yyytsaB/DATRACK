@@ -32,15 +32,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loadpredictor.domain.model.Promo
-import com.loadpredictor.presentation.theme.DarkOutline
-import com.loadpredictor.presentation.theme.MintOnPrimary
-import com.loadpredictor.presentation.theme.MintPrimary
-import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.DatrackTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 @Composable
 fun AdvisoryControls(promo: Promo? = null) {
+    val colors = DatrackTheme.colors
     val context = LocalContext.current
     val viewModel: AdvisoryViewModel = viewModel(
         factory = AdvisoryViewModel.provideFactory(context)
@@ -74,7 +72,7 @@ fun AdvisoryControls(promo: Promo? = null) {
             Text(
                 text = uiState.todayReading,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
         }
     }
@@ -104,6 +102,7 @@ private fun AdvisoryDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = DatrackTheme.colors
     ToolSheet(
         title = "Budgets & reminders",
         subtitle = "Advisory only · no data blocking",
@@ -147,11 +146,11 @@ private fun AdvisoryDialog(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Budget notification", style = MaterialTheme.typography.titleSmall)
+                    Text("Budget notification", style = MaterialTheme.typography.titleSmall, color = colors.textHigh)
                     Text(
                         text = "Once when today's budget is reached",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextMediumEmphasis
+                        color = colors.textMedium
                     )
                 }
                 Switch(
@@ -159,8 +158,11 @@ private fun AdvisoryDialog(
                     onCheckedChange = onDailyNotifyChanged,
                     enabled = !uiState.busy && uiState.budgetInput.isNotBlank(),
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MintOnPrimary,
-                        checkedTrackColor = MintPrimary
+                        checkedThumbColor = colors.onPrimary,
+                        checkedTrackColor = colors.primary,
+                        uncheckedThumbColor = colors.textMedium,
+                        uncheckedTrackColor = colors.surface2,
+                        uncheckedBorderColor = colors.outline
                     )
                 )
             }
@@ -169,7 +171,7 @@ private fun AdvisoryDialog(
             }
         }
 
-        HorizontalDivider(color = DarkOutline)
+        HorizontalDivider(color = colors.outline)
 
         ToolSection(
             title = "Expiry reminder",
@@ -189,11 +191,11 @@ private fun AdvisoryDialog(
                     "No-expiry promos are ignored. Android may delay delivery."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
         }
 
-        HorizontalDivider(color = DarkOutline)
+        HorizontalDivider(color = colors.outline)
 
         ToolSection(
             title = "Smart reload reminder",
@@ -209,7 +211,7 @@ private fun AdvisoryDialog(
             Text(
                 text = "Uses your recent burn rate estimate. Android may delay background checks.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMediumEmphasis
+                color = colors.textMedium
             )
         }
 

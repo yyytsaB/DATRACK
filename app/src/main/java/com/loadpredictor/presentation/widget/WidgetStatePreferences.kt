@@ -96,8 +96,15 @@ object WidgetStatePreferences {
     }
 
     suspend fun saveStateAndNotify(context: Context, state: WidgetState) {
+        val widgets = listOf(
+            LoadPredictorWidget(),
+            DatrackWideWidget(),
+            DatrackCardWidget()
+        )
         val manager = GlanceAppWidgetManager(context)
-        manager.getGlanceIds(LoadPredictorWidget::class.java).forEach { id -> saveState(context, id, state) }
-        LoadPredictorWidget().updateAll(context)
+        widgets.forEach { widget ->
+            manager.getGlanceIds(widget::class.java).forEach { id -> saveState(context, id, state) }
+            widget.updateAll(context)
+        }
     }
 }
