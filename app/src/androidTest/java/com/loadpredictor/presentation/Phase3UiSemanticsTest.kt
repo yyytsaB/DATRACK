@@ -1,7 +1,9 @@
 package com.loadpredictor.presentation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -111,8 +113,10 @@ class Phase3UiSemanticsTest {
         }
 
         composeRule.onNodeWithText("Dual-SIM Timeline").assertExists()
-        composeRule.onNodeWithText("SIM 1").assertExists()
-        composeRule.onNodeWithText("SIM 2").assertExists()
+        composeRule.onAllNodesWithText("SIM 1").assertCountEquals(2)
+        composeRule.onAllNodesWithText("SIM 2").assertCountEquals(2)
+        composeRule.onNodeWithText("All Data 99").assertExists()
+        composeRule.onNodeWithText("GOMO 7 GB").assertExists()
         composeRule.onNodeWithText(
             "Android 10+ measures mobile data device-wide across SIMs",
             substring = true
