@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.BurnForecast
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.presentation.theme.BorderHighlight
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.SurfaceLayer1
 import com.loadpredictor.presentation.theme.TextHighEmphasis
+import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.util.DataFormatter
 import java.util.concurrent.TimeUnit
@@ -121,8 +123,8 @@ private fun StatChip(
     Card(
         modifier = modifier.fillMaxHeight(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFF141824)),
-        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF222B3D))
+        colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
+        border = BorderStroke(1.dp, BorderHighlight)
     ) {
         Column(
             modifier = Modifier
@@ -135,7 +137,8 @@ private fun StatChip(
                 text = value,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = androidx.compose.ui.graphics.Color.White,
+                fontFamily = DmMonoFontFamily,
+                color = TextHighEmphasis,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
@@ -145,7 +148,7 @@ private fun StatChip(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
-                color = androidx.compose.ui.graphics.Color(0xFF6B7280),
+                color = TextLowEmphasis,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
@@ -155,7 +158,7 @@ private fun StatChip(
                 Text(
                     text = subLabel,
                     fontSize = 11.sp,
-                    color = androidx.compose.ui.graphics.Color(0xFF8E99A8).copy(alpha = 0.7f),
+                    color = TextMediumEmphasis,
                     textAlign = TextAlign.Center,
                     maxLines = 3,
                     overflow = TextOverflow.Clip

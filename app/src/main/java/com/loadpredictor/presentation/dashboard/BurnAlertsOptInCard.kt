@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +43,7 @@ import androidx.core.content.ContextCompat
 import com.loadpredictor.presentation.theme.AlertCardBorder
 import com.loadpredictor.presentation.theme.AlertCardIcon
 import com.loadpredictor.presentation.theme.AlertCardText
-import com.loadpredictor.presentation.theme.MintGlow
+import com.loadpredictor.presentation.theme.AlertIconContainer
 import com.loadpredictor.presentation.theme.MintOnPrimary
 import com.loadpredictor.presentation.theme.MintPrimary
 import com.loadpredictor.presentation.theme.PurpleGradientBrush
@@ -86,7 +87,7 @@ fun BurnAlertsOptInCard(
         Card(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, AlertCardBorder)
         ) {
             Box(
@@ -104,7 +105,7 @@ fun BurnAlertsOptInCard(
                             modifier = Modifier
                                 .size(36.dp)
                                 .background(
-                                    color = androidx.compose.ui.graphics.Color(0xFF332463),
+                                    color = AlertIconContainer,
                                     shape = RoundedCornerShape(10.dp)
                                 ),
                             contentAlignment = Alignment.Center
@@ -141,12 +142,7 @@ fun BurnAlertsOptInCard(
                                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             },
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.shadow(
-                                elevation = 6.dp,
-                                shape = RoundedCornerShape(12.dp),
-                                spotColor = MintGlow,
-                                ambientColor = MintGlow
-                            ),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MintPrimary,
                                 contentColor = MintOnPrimary

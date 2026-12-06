@@ -1,17 +1,10 @@
 package com.loadpredictor.presentation.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.loadpredictor.data.local.AppDatabase
-import com.loadpredictor.data.repository.PromoRepositoryImpl
-import com.loadpredictor.data.repository.UsageRepositoryImpl
-import com.loadpredictor.data.stats.NetworkStatsDataSource
-import com.loadpredictor.data.stats.UsageAccessHelper
+import com.loadpredictor.appContainer
 import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.usecase.GetActiveBurnForecastUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,16 +25,11 @@ import kotlinx.coroutines.flow.firstOrNull
 class WidgetsViewModel(
     private val getActivePromoUseCase: GetActivePromoUseCase,
     private val getActiveBurnForecastUseCase: GetActiveBurnForecastUseCase,
-    private val context: Context
+    private val widgetPinController: WidgetPinController
 ) : ViewModel() {
 
     private val isPinSupported: Boolean
-        get() = try {
-            val manager = AppWidgetManager.getInstance(context)
-            manager != null && manager.isRequestPinAppWidgetSupported
-        } catch (e: Throwable) {
-            false
-        }
+        get() = widgetPinController.isPinSupported()
 
     private val _uiState = MutableStateFlow(
         WidgetsUiState(
@@ -109,43 +97,18 @@ class WidgetsViewModel(
      *
      * @return True if the pin request was dispatched to the launcher; false if unsupported.
      */
-    fun requestPinWidget(appContext: Context): Boolean {
-        return try {
-            val appWidgetManager = AppWidgetManager.getInstance(appContext)
-            if (appWidgetManager != null && appWidgetManager.isRequestPinAppWidgetSupported) {
-                val provider = ComponentName(appContext, LoadPredictorWidgetReceiver::class.java)
-                appWidgetManager.requestPinAppWidget(provider, null, null)
-            } else {
-                false
-            }
-        } catch (e: Throwable) {
-            false
-        }
-    }
+    fun requestPinWidget(): Boolean = widgetPinController.requestPinWidget()
 
     companion object {
         fun provideFactory(context: Context): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val appContext = context.applicationContext
-                    val database = AppDatabase.getInstance(appContext)
-                    val promoRepo = PromoRepositoryImpl(database.promoDao())
-                    val usageHelper = UsageAccessHelper(appContext)
-                    val networkStatsDataSource = NetworkStatsDataSource(appContext)
-                    val usageRepo = UsageRepositoryImpl(usageHelper, networkStatsDataSource)
-                    val getActivePromoUseCase = GetActivePromoUseCase(promoRepo)
-                    val getDailyUsageBreakdownUseCase = com.loadpredictor.domain.usecase.GetDailyUsageBreakdownUseCase(usageRepo)
-                    val getActiveBurnForecastUseCase = GetActiveBurnForecastUseCase(
-                        promoRepository = promoRepo,
-                        usageRepository = usageRepo,
-                        getDailyUsageBreakdownUseCase = getDailyUsageBreakdownUseCase
-                    )
-
+                    val container = context.appContainer()
                     return WidgetsViewModel(
-                        getActivePromoUseCase = getActivePromoUseCase,
-                        getActiveBurnForecastUseCase = getActiveBurnForecastUseCase,
-                        context = appContext
+                        getActivePromoUseCase = container.getActivePromoUseCase,
+                        getActiveBurnForecastUseCase = container.getActiveBurnForecastUseCase,
+                        widgetPinController = container.widgetPinController
                     ) as T
                 }
             }

@@ -20,15 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsageBucket
+import com.loadpredictor.presentation.common.UsageChartMath
+import com.loadpredictor.presentation.theme.BorderHighlight
+import com.loadpredictor.presentation.theme.ChartBarMuted
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.MintPrimary
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.loadpredictor.presentation.theme.SurfaceLayer1
+import com.loadpredictor.presentation.theme.TextHighEmphasis
+import com.loadpredictor.presentation.theme.TextLowEmphasis
 
 /**
  * Daily usage bar strip teaser matching preview.webp.
@@ -61,12 +64,13 @@ fun DailyUsageTeaserCard(
                 text = "Daily Usage",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = TextHighEmphasis
             )
             Text(
                 text = dateRangeText,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF6B7280),
+                fontFamily = DmMonoFontFamily,
+                color = TextLowEmphasis,
                 fontSize = 12.sp
             )
         }
@@ -76,8 +80,8 @@ fun DailyUsageTeaserCard(
                 .fillMaxWidth()
                 .clickable(onClick = onViewHistoryClick),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF141824)),
-            border = BorderStroke(1.dp, Color(0xFF222B3D))
+            colors = CardDefaults.cardColors(containerColor = SurfaceLayer1),
+            border = BorderStroke(1.dp, BorderHighlight)
         ) {
             Column(
                 modifier = Modifier
@@ -85,7 +89,7 @@ fun DailyUsageTeaserCard(
                     .padding(horizontal = 16.dp, vertical = 20.dp)
             ) {
                 // Mini Bar Strip
-                val maxBytes = (buckets.maxOfOrNull { it.totalBytes } ?: 1L).coerceAtLeast(1024L * 1024L).toFloat()
+                val maxBytes = (buckets.maxOfOrNull { it.totalBytes } ?: 1L).coerceAtLeast(1024L * 1024L)
                 val visibleBuckets = buckets.takeLast(14)
 
                 Canvas(
@@ -102,8 +106,13 @@ fun DailyUsageTeaserCard(
                     val cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
 
                     visibleBuckets.forEachIndexed { index, bucket ->
+                        val ratio = UsageChartMath.barHeightFraction(
+                            bytes = bucket.totalBytes,
+                            maxBytes = maxBytes,
+                            minPositiveFraction = 0.12f
+                        )
+                        if (ratio <= 0f) return@forEachIndexed
                         val x = index * (barWidth + spacingPx)
-                        val ratio = (bucket.totalBytes.toFloat() / maxBytes).coerceIn(0.12f, 1f)
                         val barHeight = size.height * ratio
                         val y = size.height - barHeight
 
@@ -111,7 +120,7 @@ fun DailyUsageTeaserCard(
                         val barColor = if (isToday) {
                             MintPrimary
                         } else {
-                            Color(0xFF233544)
+                            ChartBarMuted
                         }
 
                         drawRoundRect(

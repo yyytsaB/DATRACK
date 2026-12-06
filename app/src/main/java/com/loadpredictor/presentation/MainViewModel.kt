@@ -4,11 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.loadpredictor.data.local.AppDatabase
-import com.loadpredictor.data.repository.PromoRepositoryImpl
-import com.loadpredictor.data.repository.UsageRepositoryImpl
-import com.loadpredictor.data.stats.NetworkStatsDataSource
-import com.loadpredictor.data.stats.UsageAccessHelper
+import com.loadpredictor.appContainer
 import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.usecase.CheckUsagePermissionUseCase
 import com.loadpredictor.domain.usecase.GetActiveBurnForecastUseCase
@@ -195,27 +191,12 @@ class MainViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val appContext = context.applicationContext
-                    val database = AppDatabase.getInstance(appContext)
-                    val promoRepo = PromoRepositoryImpl(database.promoDao())
-                    val usageHelper = UsageAccessHelper(appContext)
-                    val networkStatsDataSource = NetworkStatsDataSource(appContext)
-                    val usageRepo = UsageRepositoryImpl(usageHelper, networkStatsDataSource)
-
-                    val checkPermissionUseCase = CheckUsagePermissionUseCase(usageRepo)
-                    val getActivePromoUseCase = GetActivePromoUseCase(promoRepo)
-                    val getDailyUsageBreakdownUseCase = GetDailyUsageBreakdownUseCase(usageRepo)
-                    val getActiveBurnForecastUseCase = GetActiveBurnForecastUseCase(
-                        promoRepository = promoRepo,
-                        usageRepository = usageRepo,
-                        getDailyUsageBreakdownUseCase = getDailyUsageBreakdownUseCase
-                    )
-
+                    val container = context.appContainer()
                     return MainViewModel(
-                        checkUsagePermissionUseCase = checkPermissionUseCase,
-                        getActivePromoUseCase = getActivePromoUseCase,
-                        getActiveBurnForecastUseCase = getActiveBurnForecastUseCase,
-                        getDailyUsageBreakdownUseCase = getDailyUsageBreakdownUseCase
+                        checkUsagePermissionUseCase = container.checkUsagePermissionUseCase,
+                        getActivePromoUseCase = container.getActivePromoUseCase,
+                        getActiveBurnForecastUseCase = container.getActiveBurnForecastUseCase,
+                        getDailyUsageBreakdownUseCase = container.getDailyUsageBreakdownUseCase
                     ) as T
                 }
             }

@@ -3,113 +3,286 @@ package com.loadpredictor.presentation.tools
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.loadpredictor.data.backup.*
-import com.loadpredictor.data.stats.*
-import com.loadpredictor.domain.model.*
-import com.loadpredictor.presentation.theme.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.loadpredictor.domain.model.Promo
+import com.loadpredictor.presentation.theme.DarkLinearTrack
+import com.loadpredictor.presentation.theme.MintPrimary
+import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.util.DataFormatter
-import kotlinx.coroutines.*
-import java.time.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
 
-@Composable fun DiaryDialog(promo:Promo,onDismiss:()->Unit) {
-    val context=LocalContext.current;val scope=rememberCoroutineScope();val today=remember {LocalDate.now()}
-    var from by remember {mutableStateOf(today.minusDays(6).toString())};var through by remember {mutableStateOf(today.toString())}
-    var snapshot by remember {mutableStateOf<DiarySnapshot?>(null)};var apps by remember {mutableStateOf<List<MobileUidUsage>?>(null)}
-    var status by remember {mutableStateOf("")};var hasError by remember {mutableStateOf(false)}
-    var busy by remember {mutableStateOf(false)};var attributionStatus by remember {mutableStateOf("")}
-    var editDates by remember {mutableStateOf(true)};var tab by remember {mutableStateOf("Daily usage")}
-    var exportCsv by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf<String?>(null)}
-    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
-        val saved=exportCsv
-        if(uri!=null && saved!=null)scope.launch {
-            busy=true;hasError=false
-            try {withContext(Dispatchers.IO){requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use {it.write(saved.toByteArray(Charsets.UTF_8))}};status="CSV saved. Includes measured traffic and partial-day labels."}
-            catch(e:CancellationException){throw e}catch(e:Exception){status=e.message ?: "Export failed";hasError=true}finally{busy=false;exportCsv=null}
-        }
+@Composable
+fun DiaryDialog(
+    promo: Promo,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val viewModel: DiaryViewModel = viewModel(
+        key = "diary_${promo.id}",
+        factory = DiaryViewModel.provideFactory(context)
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(promo.id) {
+        viewModel.reset()
     }
-    fun loadApps(s:DiarySnapshot) {scope.launch {
-        busy=true;apps=null;hasError=false;status=""
-        try {apps=MobileAppUsageSource(context).query(s.window.start,s.window.end);attributionStatus="Checked ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date())}"}
-        catch(e:CancellationException){throw e}catch(e:Exception){status=e.message ?: "App usage unavailable";hasError=true}finally{busy=false}
-    }}
-    ToolSheet(title="Data Diary",subtitle=promo.name,busy=busy,onDismiss=onDismiss,scrollable=false,feedback=status,feedbackError=hasError,footer={
-        val saved=snapshot
-        if(editDates || saved==null)ToolPrimary("Load usage",enabled=!busy,onClick={scope.launch {
-            busy=true;snapshot=null;apps=null;attributionStatus="";status="";hasError=false
-            try {snapshot=DiaryService(context).load(promo.id,LocalDate.parse(from),LocalDate.parse(through),System.currentTimeMillis(),ZoneId.systemDefault());editDates=false;tab="Daily usage"}
-            catch(e:CancellationException){throw e}catch(e:Exception){status=if(e is java.time.format.DateTimeParseException)"Enter dates as YYYY-MM-DD, for example $today." else e.message ?: "Usage unavailable";hasError=true}finally{busy=false}
-        }}) else ToolPrimary("Export daily CSV",enabled=!busy,onClick={exportCsv=saved.csv();export.launch("DATRACK-diary-$from-to-$through.csv")})
-    }) {
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(20.dp)) {
-            item {
-                if(editDates)ToolSection("Date range","Up to 90 recent days, within the promo's tracking period.") {
-                    ToolChoices(listOf("7 days","30 days"),"",enabled=!busy,onSelect={choice->from=today.minusDays(if(choice=="7 days")6 else 29).toString();through=today.toString();snapshot=null;apps=null})
-                    OutlinedTextField(colors=toolFieldColors(),shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),value=from,onValueChange={from=it;snapshot=null;apps=null},enabled=!busy,
-                        label={Text("From")},placeholder={Text("YYYY-MM-DD")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                    OutlinedTextField(colors=toolFieldColors(),shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),value=through,onValueChange={through=it;snapshot=null;apps=null},enabled=!busy,
-                        label={Text("Through")},placeholder={Text("YYYY-MM-DD")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                } else {
-                    val dateFormat=DateTimeFormatter.ofPattern("MMM d, yyyy")
-                    ToolActionRow("${LocalDate.parse(from).format(dateFormat)} – ${LocalDate.parse(through).format(dateFormat)}",
-                        description="Change dates",enabled=!busy,onClick={editDates=true})
+
+    var pendingCsv by rememberSaveable { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val csv = pendingCsv
+        pendingCsv = null
+        if (uri != null && csv != null) {
+            viewModel.exportCsv(csv) { content ->
+                withContext(Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { stream ->
+                        stream.write(content.toByteArray(Charsets.UTF_8))
+                    }
                 }
             }
-            val s=snapshot
-            if(s!=null && !editDates) {
-                val device=s.buckets.sumOf {it.totalBytes}
-                item {
-                    ToolValue("Total mobile usage",DataFormatter.formatBytes(device),emphasize=true)
-                    Text("${s.buckets.size} day(s) · ${s.window.zone.id} · measured ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(s.observedAt))}",style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis)
-                }
-                item {ToolChoices(listOf("Daily usage","By app"),tab,enabled=!busy,onSelect={value->tab=value;if(value=="By app" && apps==null)loadApps(s)})}
-                if(tab=="Daily usage") {
-                    val peak=s.buckets.maxOfOrNull {it.totalBytes} ?: 0
-                    items(s.buckets,key={it.startTimestamp}) {bucket->
-                        val date=Instant.ofEpochMilli(bucket.startTimestamp).atZone(s.window.zone).format(DateTimeFormatter.ofPattern("EEE, MMM d"))
-                        UsageRow(date,DataFormatter.formatBytes(bucket.totalBytes),if(peak>0)bucket.totalBytes.toFloat()/peak else 0f)
+        }
+    }
+
+    ToolSheet(
+        title = "Data Diary",
+        subtitle = promo.name,
+        busy = uiState.busy,
+        onDismiss = onDismiss,
+        scrollable = false,
+        feedback = uiState.status,
+        feedbackError = uiState.hasError,
+        footer = {
+            val saved = uiState.snapshot
+            if (uiState.editDates || saved == null) {
+                ToolPrimary(
+                    label = "Load usage",
+                    enabled = !uiState.busy,
+                    onClick = { viewModel.loadUsage(promo.id) }
+                )
+            } else {
+                ToolPrimary(
+                    label = "Export daily CSV",
+                    enabled = !uiState.busy,
+                    onClick = {
+                        val csv = viewModel.buildCsv()
+                        if (csv != null) {
+                            pendingCsv = csv
+                            exportLauncher.launch("DATRACK-diary-${uiState.fromInput}-to-${uiState.throughInput}.csv")
+                        }
+                    }
+                )
+            }
+        }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item {
+                if (uiState.editDates) {
+                    ToolSection(
+                        title = "Date range",
+                        description = "Up to 90 recent days, within the promo's tracking period."
+                    ) {
+                        ToolChoices(
+                            options = listOf("7 days", "30 days"),
+                            selected = "",
+                            enabled = !uiState.busy,
+                            onSelect = { choice ->
+                                viewModel.selectQuickRangeDays(if (choice == "7 days") 7 else 30)
+                            }
+                        )
+                        OutlinedTextField(
+                            colors = toolFieldColors(),
+                            shape = RoundedCornerShape(12.dp),
+                            value = uiState.fromInput,
+                            onValueChange = { viewModel.onFromChanged(it) },
+                            enabled = !uiState.busy,
+                            label = { Text("From") },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            colors = toolFieldColors(),
+                            shape = RoundedCornerShape(12.dp),
+                            value = uiState.throughInput,
+                            onValueChange = { viewModel.onThroughChanged(it) },
+                            enabled = !uiState.busy,
+                            label = { Text("Through") },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
-                    val rows=apps
-                    if(rows!=null) {
-                        val attributed=rows.fold(0L){total,row->if(Long.MAX_VALUE-total<row.bytes)Long.MAX_VALUE else total+row.bytes}
+                    val dateFormat = DateTimeFormatter.ofPattern("MMM d, yyyy")
+                    val fromLabel = LocalDate.parse(uiState.fromInput).format(dateFormat)
+                    val throughLabel = LocalDate.parse(uiState.throughInput).format(dateFormat)
+                    ToolActionRow(
+                        title = "$fromLabel – $throughLabel",
+                        description = "Change dates",
+                        enabled = !uiState.busy,
+                        onClick = { viewModel.beginEditDates() }
+                    )
+                }
+            }
+
+            val snapshot = uiState.snapshot
+            if (snapshot != null && !uiState.editDates) {
+                val device = uiState.deviceTotalBytes
+                val measuredTime = DateFormat.getTimeInstance(DateFormat.SHORT)
+                    .format(Date(snapshot.observedAt))
+                item {
+                    ToolValue("Total mobile usage", DataFormatter.formatBytes(device), emphasize = true)
+                    Text(
+                        text = "${snapshot.buckets.size} day(s) · ${snapshot.window.zone.id} · measured $measuredTime",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMediumEmphasis
+                    )
+                }
+                item {
+                    ToolChoices(
+                        options = DiaryTab.entries.map { it.label },
+                        selected = uiState.selectedTab.label,
+                        enabled = !uiState.busy,
+                        onSelect = { label ->
+                            val tab = DiaryTab.entries.first { it.label == label }
+                            viewModel.selectTab(tab)
+                        }
+                    )
+                }
+                if (uiState.selectedTab == DiaryTab.DAILY) {
+                    val peak = snapshot.buckets.maxOfOrNull { it.totalBytes } ?: 0L
+                    items(snapshot.buckets, key = { it.startTimestamp }) { bucket ->
+                        val date = Instant.ofEpochMilli(bucket.startTimestamp)
+                            .atZone(snapshot.window.zone)
+                            .format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                        UsageRow(
+                            label = date,
+                            value = DataFormatter.formatBytes(bucket.totalBytes),
+                            fraction = if (peak > 0L) bucket.totalBytes.toFloat() / peak else 0f
+                        )
+                    }
+                } else {
+                    val rows = uiState.apps
+                    if (rows != null) {
+                        val attributed = uiState.attributedTotalBytes
                         item {
-                            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                ToolValue("App-attributed total",DataFormatter.formatBytes(attributed))
-                                if(device>attributed)Text("${DataFormatter.formatBytes(device-attributed)} unattributed difference",style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis)
-                                if(attributed>device)Text("App totals exceed the device total. Android attribution and delayed readings may differ.",style=MaterialTheme.typography.bodyMedium,color=TextMediumEmphasis)
-                                Text(attributionStatus,style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ToolValue("App-attributed total", DataFormatter.formatBytes(attributed))
+                                if (device > attributed) {
+                                    Text(
+                                        text = "${DataFormatter.formatBytes(device - attributed)} unattributed difference",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextMediumEmphasis
+                                    )
+                                }
+                                if (attributed > device) {
+                                    Text(
+                                        text = "App totals exceed the device total. Android attribution and delayed readings may differ.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextMediumEmphasis
+                                    )
+                                }
+                                Text(
+                                    text = uiState.attributionStatus,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMediumEmphasis
+                                )
                             }
                         }
-                        if(rows.isEmpty())item {ToolNotice("No app-attributed mobile usage returned for this range. Android statistics may be delayed.")}
-                        items(rows,key={it.uid}) {row->
-                            val ratio=if(device>0)row.bytes.toDouble()/device else 0.0
-                            UsageRow(row.label,DataFormatter.formatBytes(row.bytes),ratio.toFloat(),
-                                "${if(device>0)java.lang.String.format(java.util.Locale.getDefault(),"%.1f%% of device total · ",ratio*100) else ""}UID ${row.uid}")
+                        if (rows.isEmpty()) {
+                            item {
+                                ToolNotice("No app-attributed mobile usage returned for this range. Android statistics may be delayed.")
+                            }
+                        }
+                        items(rows, key = { it.uid }) { row ->
+                            val ratio = if (device > 0L) row.bytes.toDouble() / device else 0.0
+                            val shareText = if (device > 0L) {
+                                String.format(Locale.getDefault(), "%.1f%% of device total · ", ratio * 100.0)
+                            } else {
+                                ""
+                            }
+                            UsageRow(
+                                label = row.label,
+                                value = DataFormatter.formatBytes(row.bytes),
+                                fraction = ratio.toFloat(),
+                                detail = "${shareText}UID ${row.uid}"
+                            )
                         }
                     }
                 }
-                item {ToolHelp("About these measurements","Mobile-only traffic across SIMs; offsets and carrier corrections are excluded. Android may delay or revise statistics. CSV exports exact bytes, source, scope, timezone and partial-day labels. It contains measured traffic, not carrier balances or claimed savings. App usage is grouped by Android UID, including shared UIDs. Some names may be unavailable. Device and app totals can differ from one another and from carrier billing. Measured window: ${Instant.ofEpochMilli(s.window.start)} to ${Instant.ofEpochMilli(s.window.end)}.")}
-            } else item {ToolNotice("Measured mobile usage only. Original usage offsets and carrier corrections are excluded.")}
+                item {
+                    ToolHelp(
+                        title = "About these measurements",
+                        text = "Mobile-only traffic across SIMs; offsets and carrier corrections are excluded. Android may delay or revise statistics. CSV exports exact bytes, source, scope, timezone and partial-day labels. It contains measured traffic, not carrier balances or claimed savings. App usage is grouped by Android UID, including shared UIDs. Some names may be unavailable. Device and app totals can differ from one another and from carrier billing. Measured window: ${Instant.ofEpochMilli(snapshot.window.start)} to ${Instant.ofEpochMilli(snapshot.window.end)}."
+                    )
+                }
+            } else {
+                item {
+                    ToolNotice("Measured mobile usage only. Original usage offsets and carrier corrections are excluded.")
+                }
+            }
         }
     }
 }
 
-@Composable private fun UsageRow(label:String,value:String,fraction:Float,detail:String?=null) {
-    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        ToolValue(label,value)
-        detail?.let {Text(it,style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis)}
-        Box(Modifier.fillMaxWidth().height(4.dp).background(DarkLinearTrack,RoundedCornerShape(2.dp))) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f,1f)).fillMaxHeight().background(MintPrimary,RoundedCornerShape(2.dp)))
+@Composable
+private fun UsageRow(
+    label: String,
+    value: String,
+    fraction: Float,
+    detail: String? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToolValue(label, value)
+        detail?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = TextMediumEmphasis)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(DarkLinearTrack, RoundedCornerShape(2.dp))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(MintPrimary, RoundedCornerShape(2.dp))
+            )
         }
     }
 }

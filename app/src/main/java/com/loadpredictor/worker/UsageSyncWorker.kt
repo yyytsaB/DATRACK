@@ -3,16 +3,7 @@ package com.loadpredictor.worker
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.loadpredictor.data.local.AppDatabase
-import com.loadpredictor.data.local.NotificationPreferencesDataSource
-import com.loadpredictor.data.notification.NotificationHelper
-import com.loadpredictor.data.repository.PromoRepositoryImpl
-import com.loadpredictor.data.repository.UsageRepositoryImpl
-import com.loadpredictor.data.stats.NetworkStatsDataSource
-import com.loadpredictor.data.stats.UsageAccessHelper
-import com.loadpredictor.domain.engine.BurnRateEngine
-import com.loadpredictor.domain.model.BurnPace
-import com.loadpredictor.domain.model.UsageAccessDeniedException
+import com.loadpredictor.appContainer
 import com.loadpredictor.presentation.widget.WidgetState
 import com.loadpredictor.presentation.widget.WidgetStatePreferences
 import com.loadpredictor.presentation.widget.WidgetSyncHelper
@@ -57,26 +48,23 @@ class UsageSyncWorker(
     }
 
     private suspend fun synchronizeUsage(): Result {
-        val usageHelper = UsageAccessHelper(context)
-        val database = AppDatabase.getInstance(context)
-        val promoRepo = PromoRepositoryImpl(database.promoDao())
-        val networkStatsDataSource = NetworkStatsDataSource(context)
-        val usageRepo = UsageRepositoryImpl(usageHelper, networkStatsDataSource)
-        val burnRateEngine = BurnRateEngine()
-        val notificationHelper = NotificationHelper(context)
-        val notificationPrefs = NotificationPreferencesDataSource(context)
-        val alertPrefsSource = com.loadpredictor.data.local.AlertPreferencesDataSource(context)
+        val container = context.appContainer()
+        val promoRepo = container.promoRepository
+        val usageRepo = container.usageRepository
+        val notificationHelper = container.notificationHelper
+        val notificationPrefs = container.notificationPreferencesDataSource
+        val alertPrefsSource = container.alertPreferencesDataSource
 
-        val now = System.currentTimeMillis()
+        val now = container.timeProvider.currentTimeMillis()
         val activePromo = promoRepo.getActivePromo().first()
-        val useCase = com.loadpredictor.domain.usecase.GetActiveBurnForecastUseCase(
-            promoRepo,usageRepo,getDailyUsageBreakdownUseCase=com.loadpredictor.domain.usecase.GetDailyUsageBreakdownUseCase(usageRepo))
+        val useCase = container.getActiveBurnForecastUseCase
         val result = if (!usageRepo.hasUsageAccess()) com.loadpredictor.domain.model.BurnForecastResult.PermissionRequired
             else useCase.execute(activePromo,now)
         val widgetState = WidgetSyncHelper.fromForecastResult(result,now)
         WidgetStatePreferences.saveStateAndNotify(context,widgetState)
         try {
-            com.loadpredictor.data.backup.AdvisoryService(context).evaluate(activePromo,now)
+            val forecast = (result as? com.loadpredictor.domain.model.BurnForecastResult.Success)?.forecast
+            container.advisoryService.evaluate(activePromo,now,forecast)
         }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){
             com.loadpredictor.domain.diagnostics.ObservationLog.record(com.loadpredictor.domain.diagnostics.ObservationEvent(now,"advisory","unavailable"))
         }
@@ -94,7 +82,7 @@ class UsageSyncWorker(
                     val forecast = (result as? com.loadpredictor.domain.model.BurnForecastResult.Success)?.forecast
                         ?: return Result.retry()
                     val selectedPromo = forecast.promo
-                    if (forecast.pace == BurnPace.EXPIRED) return Result.success()
+                    if (forecast.pace == com.loadpredictor.domain.model.BurnPace.EXPIRED) return Result.success()
 
                     // Evaluate Threshold Notifications with Anti-Re-Fire & Configurable Preferences
                     val usedRatio = forecast.dataUsedBytes.toDouble() / forecast.promo.totalAllowanceBytes.toDouble()
@@ -128,7 +116,7 @@ class UsageSyncWorker(
 
                     // Premature Depletion Alert (Expiring Promos Only)
                     if (!selectedPromo.isNoExpiry &&
-                        forecast.pace == BurnPace.BURNING_FAST &&
+                        forecast.pace == com.loadpredictor.domain.model.BurnPace.BURNING_FAST &&
                         forecast.estimatedDepletionTimestamp != null &&
                         selectedPromo.expirationTimestamp != null
                     ) {

@@ -13,23 +13,20 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-
-import androidx.compose.material.icons.filled.CompareArrows
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,29 +49,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loadpredictor.domain.model.DualSimTimeline
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.theme.AlertCardBorder
 import com.loadpredictor.presentation.theme.BorderHighlight
 import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DarkOutline
+import com.loadpredictor.presentation.theme.DarkLinearTrack
 import com.loadpredictor.presentation.theme.DarkOutlineVariant
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.MintGlow
 import com.loadpredictor.presentation.theme.MintOnPrimary
 import com.loadpredictor.presentation.theme.MintPrimary
 import com.loadpredictor.presentation.theme.MintPrimaryContainer
 import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PurpleGradientBrush
+import com.loadpredictor.presentation.theme.PaceOnTrack
+import com.loadpredictor.presentation.theme.PaceOnTrackContainer
 import com.loadpredictor.presentation.theme.SurfaceLayer1
 import com.loadpredictor.presentation.theme.SurfaceLayer2
 import com.loadpredictor.presentation.theme.SurfaceRecessed
 import com.loadpredictor.presentation.theme.TextHighEmphasis
+import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.tools.ToolPrimary
+import com.loadpredictor.presentation.tools.ToolSecondary
+import com.loadpredictor.presentation.tools.ToolSheet
 
 /**
  * Screen for viewing, switching, adding, editing, and deleting tracked promos.
@@ -105,6 +110,9 @@ fun PromoManagementScreen(
         } else {
             uiState.promos.filter { it.simSlot == selectedSimFilter }
         }
+    }
+    val dualSimTimeline = remember(uiState.promos, uiState.activeForecast) {
+        DualSimTimeline.from(uiState.promos, uiState.activeForecast, System.currentTimeMillis())
     }
 
     Scaffold(
@@ -182,11 +190,12 @@ fun PromoManagementScreen(
                         val isSelected = selectedSimFilter == slot
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) MintPrimaryContainer else Color(0xFF1B2230),
+                            color = if (isSelected) MintPrimaryContainer else SurfaceLayer2,
                             border = if (isSelected) BorderStroke(1.dp, MintPrimary) else null,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(40.dp),
+                                .heightIn(min = 48.dp)
+                                .semantics { selected = isSelected },
                             onClick = { selectedSimFilter = slot }
                         ) {
                             Box(
@@ -235,12 +244,18 @@ fun PromoManagementScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Presets are common sample configurations. Adjust allowance and duration to match your exact subscribed promo.",
+                            text = "Presets reflect illustrative open-access allowances across Smart, Globe, DITO, TM, and GOMO. App-restricted bonus pools are excluded.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextMediumEmphasis,
                             lineHeight = 18.sp
                         )
                     }
+                }
+            }
+
+            if (dualSimTimeline.hasBothSims) {
+                item {
+                    DualSimTimelineCard(timeline = dualSimTimeline)
                 }
             }
 
@@ -302,11 +317,27 @@ fun PromoManagementScreen(
             com.loadpredictor.worker.WorkManagerScheduler.enqueueImmediateSync(context,"carrier_correction")
         },onDismiss={carrierPromo=null})}
         pendingDelete?.let { promo ->
-            androidx.compose.material3.AlertDialog(onDismissRequest = { pendingDelete = null },
-                title = { Text("Delete ${promo.name}?") },
-                text = { Text("This removes the saved promo${if (promo.isActive) " and active tracking context" else ""}.") },
-                confirmButton = { androidx.compose.material3.TextButton(onClick = { viewModel.deletePromo(promo); pendingDelete = null }) { Text("Delete") } },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) { Text("Keep promo") } })
+            ToolSheet(
+                title = "Delete ${promo.name}?",
+                subtitle = "This removes the saved promo${if (promo.isActive) " and active tracking context" else ""}.",
+                heightFraction = 0.36f,
+                onDismiss = { pendingDelete = null },
+                scrollable = false,
+                footer = {
+                    ToolPrimary(
+                        label = "Delete promo",
+                        danger = true,
+                        onClick = {
+                            viewModel.deletePromo(promo)
+                            pendingDelete = null
+                        }
+                    )
+                    ToolSecondary(
+                        label = "Keep promo",
+                        onClick = { pendingDelete = null }
+                    )
+                }
+            ) {}
         }
         if (showAddDialog || promoToEdit != null) {
             PromoEntryDialog(
@@ -369,6 +400,7 @@ fun PromoItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics { stateDescription = if (isActive) "Active promo" else "Inactive promo" }
             .clickable(onClick = onSelectActive),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -384,107 +416,101 @@ fun PromoItemCard(
                 .fillMaxWidth()
                 .padding(18.dp)
         ) {
-            // Header Row: Promo Name & Dates on Left, Active / Set Active Badge + Edit + Delete on Right
+            // Row 1: Promo Name & SIM tag on Left, Active / Inactive pill on Right
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = promo.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextHighEmphasis
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = SurfaceRecessed,
-                            border = BorderStroke(1.dp, DarkOutlineVariant)
-                        ) {
-                            Text(
-                                text = if (promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextMediumEmphasis,
-                                fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = dateSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMediumEmphasis,
-                        fontSize = 12.sp
+                        text = promo.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TextHighEmphasis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = SurfaceRecessed,
+                        border = BorderStroke(1.dp, DarkOutlineVariant)
+                    ) {
+                        Text(
+                            text = if (promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextMediumEmphasis,
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                        )
+                    }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (isActive) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFF0C2B1D)
-                        ) {
-                            Text(
-                                text = "Active",
-                                color = Color(0xFF05D686),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFF1E2532),
-                            onClick = onSelectActive
-                        ) {
-                            Text(
-                                text = "Set Active",
-                                color = Color(0xFF8E9AA8),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                Spacer(modifier = Modifier.width(8.dp))
 
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isActive) PaceOnTrackContainer else SurfaceRecessed,
+                    border = if (isActive) null else BorderStroke(1.dp, DarkOutlineVariant)
+                ) {
+                    Text(
+                        text = if (isActive) "Active" else "Set Active",
+                        color = if (isActive) PaceOnTrack else TextMediumEmphasis,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Row 2: Validity range on Left, 48dp Edit & Delete IconButtons on Right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = dateSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMediumEmphasis,
+                    fontSize = 12.sp,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = onEdit,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit Promo",
                             tint = MintPrimary.copy(alpha = 0.85f),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete Promo",
-                            tint = PaceCritical.copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
+                            tint = PaceCritical.copy(alpha = 0.85f),
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             if(isActive && !promo.isExpired(System.currentTimeMillis())) {
-                com.loadpredictor.presentation.tools.ToolActionRow("Check carrier balance",icon=Icons.Default.CompareArrows,onClick=onCarrierCheck)
+                com.loadpredictor.presentation.tools.ToolActionRow("Check carrier balance",icon=Icons.AutoMirrored.Filled.CompareArrows,onClick=onCarrierCheck)
                 promo.correctionAt?.let { Text("Carrier baseline · ${com.loadpredictor.util.DataFormatter.formatDate(it)}",style=MaterialTheme.typography.bodySmall,color=TextMediumEmphasis) }
             }
             // Progress Bar and Metric Row
@@ -497,13 +523,13 @@ fun PromoItemCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(6.dp)
-                        .background(Color(0xFF252D3D), RoundedCornerShape(3.dp))
+                        .background(DarkLinearTrack, RoundedCornerShape(3.dp))
                 ) {
                     if (remainingRatio > 0f) {
                         val barColor = if (isActive) {
                             com.loadpredictor.presentation.theme.getDataProgressColor(remainingRatio)
                         } else {
-                            Color(0xFF64748B)
+                            TextLowEmphasis
                         }
                         Box(
                             modifier = Modifier
@@ -520,6 +546,7 @@ fun PromoItemCard(
                 Text(
                     text = "${dataPair.remainingFormatted} / ${dataPair.totalFormatted}",
                     style = MaterialTheme.typography.labelSmall,
+                    fontFamily = DmMonoFontFamily,
                     color = TextMediumEmphasis,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium

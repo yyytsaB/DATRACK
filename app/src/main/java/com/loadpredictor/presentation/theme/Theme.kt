@@ -5,23 +5,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.glance.material3.ColorProviders
 
 // ---------------------------------------------------------------------------
 // Compose Material 3 Theme Configuration
 // ---------------------------------------------------------------------------
-private val DarkColorScheme = darkColorScheme(
+internal val AppDarkColorScheme = darkColorScheme(
     primary = MintPrimary,
     onPrimary = MintOnPrimary,
     primaryContainer = MintPrimaryContainer,
     onPrimaryContainer = MintOnPrimaryContainer,
     secondary = PaceConservative,
-    onSecondary = Color(0xFF003548),
+    onSecondary = OnSecondaryDark,
     secondaryContainer = PaceConservativeContainer,
     onSecondaryContainer = PaceConservativeText,
     tertiary = PaceOnTrack,
-    onTertiary = Color(0xFF003820),
+    onTertiary = OnTertiaryDark,
     tertiaryContainer = PaceOnTrackContainer,
     onTertiaryContainer = PaceOnTrackText,
     background = DarkBackground,
@@ -33,21 +32,45 @@ private val DarkColorScheme = darkColorScheme(
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     error = PaceCritical,
-    onError = Color.White,
+    onError = TextHighEmphasis,
     errorContainer = PaceCriticalContainer,
     onErrorContainer = PaceCriticalText
 )
 
-// App is designed with an immersive dark aesthetic as default
-private val LightColorScheme = DarkColorScheme
+internal val WidgetLightColorScheme = lightColorScheme(
+    primary = MintPrimaryLight,
+    onPrimary = MintOnPrimaryLight,
+    primaryContainer = MintPrimaryContainerLight,
+    onPrimaryContainer = MintOnPrimaryContainerLight,
+    secondary = PaceWarningLight,
+    onSecondary = MintOnPrimaryLight,
+    secondaryContainer = LightLinearTrack,
+    onSecondaryContainer = TextLightHigh,
+    tertiary = PaceOnTrackLight,
+    onTertiary = MintOnPrimaryLight,
+    tertiaryContainer = MintPrimaryContainerLight,
+    onTertiaryContainer = MintOnPrimaryContainerLight,
+    background = LightCardSurface,
+    onBackground = TextLightHigh,
+    surface = LightCardSurface,
+    onSurface = TextLightHigh,
+    surfaceVariant = LightLinearTrack,
+    onSurfaceVariant = TextLightMedium,
+    outline = LightCardOutline,
+    outlineVariant = LightRingTrack,
+    error = PaceCriticalLight,
+    onError = MintOnPrimaryLight,
+    errorContainer = PaceCriticalContainer,
+    onErrorContainer = PaceCriticalText
+)
 
 @Composable
 fun LoadPredictorTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Retain cohesive high-contrast dark aesthetic
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    // Direction A intentionally keeps an immersive dark aesthetic app-wide
+    val colorScheme = if (darkTheme) AppDarkColorScheme else AppDarkColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
@@ -57,9 +80,11 @@ fun LoadPredictorTheme(
 }
 
 // ---------------------------------------------------------------------------
-// Glance Widget Theme Tokens (Synchronized with App Theme)
+// Glance Widget Theme Tokens (Adaptive Light & Dark ColorProviders)
 // ---------------------------------------------------------------------------
-val LoadPredictorGlanceColorScheme = ColorProviders(
-    light = DarkColorScheme,
-    dark = DarkColorScheme
-)
+val LoadPredictorGlanceColorScheme by lazy {
+    ColorProviders(
+        light = WidgetLightColorScheme,
+        dark = AppDarkColorScheme
+    )
+}

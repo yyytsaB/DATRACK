@@ -3,87 +3,181 @@ package com.loadpredictor.presentation.tools
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import com.loadpredictor.data.backup.BackupService
-import com.loadpredictor.data.diagnostics.LocalDiagnostics
-import com.loadpredictor.domain.backup.*
-import com.loadpredictor.domain.sync.DataOperationGate
-import kotlinx.coroutines.*
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.loadpredictor.domain.backup.BackupCodec
+import com.loadpredictor.presentation.theme.DarkOutline
+import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-@Composable fun DataToolsDialog(onRestored:()->Unit={},onDismiss:()->Unit) {
-    val context=androidx.compose.ui.platform.LocalContext.current;val scope=rememberCoroutineScope()
-    val service=remember {BackupService(context.applicationContext)}
-    var status by remember {mutableStateOf("")};var hasError by remember {mutableStateOf(false)}
-    var busy by remember {mutableStateOf(false)}
-    var staged by remember {mutableStateOf<BackupDocument?>(null)}
-    var safety by remember {mutableStateOf<BackupDocument?>(null)}
-    fun fail(e:Exception) {status=e.message ?: "The operation failed. Saved data was not intentionally replaced.";hasError=true}
-    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri->
-        if(uri!=null)scope.launch {
-            busy=true;hasError=false
-            try {
-                val doc=service.export()
-                withContext(Dispatchers.IO) {requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use {it.write(BackupCodec.encode(doc))}}
-                if(staged!=null){safety=doc;status="Safety backup saved. Review the replacement before continuing."}
-                else status="Configuration backup saved. Keep this unencrypted file private."
-            }catch(e:CancellationException){throw e}catch(e:Exception){fail(e)}finally{busy=false}
-        }
+@Composable
+fun DataToolsDialog(
+    onRestored: () -> Unit = {},
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val viewModel: DataToolsViewModel = viewModel(
+        factory = DataToolsViewModel.provideFactory(context)
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshRecoveryState()
     }
-    val open=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {uri->
-        if(uri!=null)scope.launch {
-            busy=true;staged=null;safety=null;hasError=false
-            try {
-                val doc=withContext(Dispatchers.IO) {requireNotNull(context.contentResolver.openInputStream(uri)).use {BackupCodec.decode(BackupCodec.read(it))}}
-                staged=doc;status="Backup validated. Save a fresh safety backup before replacing your data."
-            }catch(e:CancellationException){throw e}catch(e:Exception){status="Backup rejected: ${e.message ?: "invalid file"}. Saved data is unchanged.";hasError=true}finally{busy=false}
-        }
-    }
-    val support=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {uri->
-        if(uri!=null)scope.launch {
-            busy=true;hasError=false
-            try {withContext(Dispatchers.IO) {val report=LocalDiagnostics(context).supportReport()
-                requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use {it.write(report.toByteArray())}}
-                status="Support report saved. Review its usage windows and byte counts before sharing."
-            }catch(e:CancellationException){throw e}catch(e:Exception){fail(e)}finally{busy=false}
-        }
-    }
-    val recovery=DataOperationGate.isRecoveryRequired
-    val doc=staged
-    ToolSheet(title="Data and support",subtitle="Backups, recovery and local diagnostics",busy=busy,
-        canDismiss=!recovery,onDismiss=onDismiss,heightFraction=.84f,feedback=status,feedbackError=hasError,footer={
-        if(recovery)ToolPrimary("Retry recovery",enabled=!busy,onClick={scope.launch {
-            busy=true;hasError=false
-            try {service.recoverPending();status="Recovery completed.";onRestored()}
-            catch(e:CancellationException){throw e}catch(e:Exception){fail(e)}finally{busy=false}
-        }}) else if(doc!=null) {
-            if(safety==null)ToolPrimary("Save safety backup",enabled=!busy,onClick={export.launch("DATRACK-before-restore.json")})
-            else ToolPrimary("Replace saved data",enabled=!busy,danger=true,onClick={scope.launch {
-                busy=true;hasError=false
-                try {service.restore(doc,requireNotNull(safety));staged=null;safety=null;status="Restore completed. Your configuration is available; readings will refresh.";onRestored()}
-                catch(e:CancellationException){throw e}catch(e:Exception){safety=null;fail(e)}finally{busy=false}
-            }})
-        }
-    }) {
-        if(recovery)ToolNotice("An interrupted restore needs recovery before readings or edits can continue.",error=true)
-        else if(doc!=null) {
-            ToolSection("Review replacement") {
-                ToolValue("Saved promos",doc.promos.size.toString())
-                ToolValue("Active promo",doc.promos.firstOrNull {it.active}?.name ?: "None")
-                ToolNotice("Replaces all current promos, carrier corrections, budgets and alert settings. Readings will recalibrate; already-crossed alerts will not replay.")
-                Text(if(safety==null)"First, save a fresh safety copy of your current configuration." else "Your safety copy is saved. Replace only if this is the backup you intend to use.",
-                    style=MaterialTheme.typography.bodyMedium,color=com.loadpredictor.presentation.theme.TextMediumEmphasis)
-                ToolSecondary("Cancel restore",enabled=!busy,onClick={staged=null;safety=null;status="Restore cancelled. Saved data is unchanged.";hasError=false})
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.performBackupExport { bytes ->
+                withContext(Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { stream ->
+                        stream.write(bytes)
+                    }
+                }
             }
-        } else ToolSection("Configuration backup","Unencrypted JSON · keep exported files private.") {
-            ToolActionRow("Export configuration backup","Save promos, corrections and preferences",Icons.Default.FileUpload,enabled=!busy,onClick={export.launch("DATRACK-backup.json")})
-            ToolActionRow("Review backup to restore","Validate a file before replacing anything",Icons.Default.Restore,enabled=!busy,onClick={open.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
         }
-        HorizontalDivider(color=com.loadpredictor.presentation.theme.DarkOutline)
-        ToolSection("Local diagnostics","Up to 1000 events or 7 days. Nothing uploads automatically.") {
-            ToolActionRow("Export support report","Review the file before sharing",Icons.Default.Description,enabled=!busy,onClick={support.launch("DATRACK-support.txt")})
+    }
+
+    val openLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.stageBackup {
+                withContext(Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openInputStream(uri)).use { stream ->
+                        BackupCodec.read(stream)
+                    }
+                }
+            }
         }
-        ToolHelp("What's included in a backup?","Promos, original usage offsets, carrier corrections and alert/budget settings are included. Files are unencrypted. Android usage history, forecast caches, work queues and widgets are not backed up. Restore requires a fresh safety export. Background readings and notifications can be delayed by Android.")
+    }
+
+    val supportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportSupportReport { bytes ->
+                withContext(Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { stream ->
+                        stream.write(bytes)
+                    }
+                }
+            }
+        }
+    }
+
+    val staged = uiState.stagedBackup
+    ToolSheet(
+        title = "Data and support",
+        subtitle = "Backups, recovery and local diagnostics",
+        busy = uiState.busy,
+        canDismiss = !uiState.isRecoveryRequired,
+        onDismiss = onDismiss,
+        heightFraction = 0.84f,
+        feedback = uiState.status,
+        feedbackError = uiState.hasError,
+        footer = {
+            if (uiState.isRecoveryRequired) {
+                ToolPrimary(
+                    label = "Retry recovery",
+                    enabled = !uiState.busy,
+                    onClick = { viewModel.retryRecovery(onRestored) }
+                )
+            } else if (staged != null) {
+                if (uiState.safetyBackup == null) {
+                    ToolPrimary(
+                        label = "Save safety backup",
+                        enabled = !uiState.busy,
+                        onClick = { exportLauncher.launch("DATRACK-before-restore.json") }
+                    )
+                } else {
+                    ToolPrimary(
+                        label = "Replace saved data",
+                        enabled = !uiState.busy,
+                        danger = true,
+                        onClick = { viewModel.confirmRestore(onRestored) }
+                    )
+                }
+            }
+        }
+    ) {
+        if (uiState.isRecoveryRequired) {
+            ToolNotice(
+                text = "An interrupted restore needs recovery before readings or edits can continue.",
+                error = true
+            )
+        } else if (staged != null) {
+            ToolSection("Review replacement") {
+                ToolValue("Saved promos", staged.promos.size.toString())
+                ToolValue("Active promo", staged.promos.firstOrNull { it.active }?.name ?: "None")
+                ToolNotice("Replaces all current promos, carrier corrections, budgets and alert settings. Readings will recalibrate; already-crossed alerts will not replay.")
+                Text(
+                    text = if (uiState.safetyBackup == null) {
+                        "First, save a fresh safety copy of your current configuration."
+                    } else {
+                        "Your safety copy is saved. Replace only if this is the backup you intend to use."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextMediumEmphasis
+                )
+                ToolSecondary(
+                    label = "Cancel restore",
+                    enabled = !uiState.busy,
+                    onClick = { viewModel.cancelRestore() }
+                )
+            }
+        } else {
+            ToolSection(
+                title = "Configuration backup",
+                description = "Unencrypted JSON · keep exported files private."
+            ) {
+                ToolActionRow(
+                    title = "Export configuration backup",
+                    description = "Save promos, corrections and preferences",
+                    icon = Icons.Default.FileUpload,
+                    enabled = !uiState.busy,
+                    onClick = { exportLauncher.launch("DATRACK-backup.json") }
+                )
+                ToolActionRow(
+                    title = "Review backup to restore",
+                    description = "Validate a file before replacing anything",
+                    icon = Icons.Default.Restore,
+                    enabled = !uiState.busy,
+                    onClick = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                )
+            }
+        }
+
+        HorizontalDivider(color = DarkOutline)
+
+        ToolSection(
+            title = "Local diagnostics",
+            description = "Up to 1000 events or 7 days. Nothing uploads automatically."
+        ) {
+            ToolActionRow(
+                title = "Export support report",
+                description = "Review the file before sharing",
+                icon = Icons.Default.Description,
+                enabled = !uiState.busy,
+                onClick = { supportLauncher.launch("DATRACK-support.txt") }
+            )
+        }
+
+        ToolHelp(
+            title = "What's included in a backup?",
+            text = "Promos, original usage offsets, carrier corrections and alert/budget settings are included. Files are unencrypted. Android usage history, forecast caches, work queues and widgets are not backed up. Restore requires a fresh safety export. Background readings and notifications can be delayed by Android."
+        )
     }
 }

@@ -127,7 +127,7 @@ import com.loadpredictor.presentation.theme.*
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.Top) {
         Text(label,modifier=Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium,color=TextMediumEmphasis)
         Text(value,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,
-            color=if(emphasize)MintPrimary else TextHighEmphasis,fontWeight=FontWeight.SemiBold,
+            fontFamily=DmMonoFontFamily,color=if(emphasize)MintPrimary else TextHighEmphasis,fontWeight=FontWeight.SemiBold,
             textAlign=androidx.compose.ui.text.style.TextAlign.End)
     }
 }

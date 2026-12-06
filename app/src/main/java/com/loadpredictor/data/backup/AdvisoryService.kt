@@ -29,16 +29,18 @@ class AdvisoryService(private val context:Context,
         val prime=AdvisoryPolicy.eligible(settings,promo,bytes,now,ZoneId.systemDefault()).map {it.key}
         prefs.replace(AdvisoryState(settings,(before.consumed+prime).toList().takeLast(200).toSet()))
         val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        manager.cancel(2101);manager.cancel(2102)
+        manager.cancel(2101);manager.cancel(2102);manager.cancel(2103)
     }
-    suspend fun evaluate(promo:Promo?,now:Long)=DataOperationGate.exclusive {
+    suspend fun evaluate(promo:Promo?,now:Long,forecast:BurnForecast?=null)=DataOperationGate.exclusive {
         val state=prefs.snapshot();val settings=state.settings
-        val expiryEligible=AdvisoryPolicy.eligible(settings,promo,0,now,ZoneId.systemDefault()).any {it.notificationId==2102}
-        if(!expiryEligible)(context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(2102)
-        if(!settings.dailyNotify && settings.expiryHours==null)return@exclusive
+        val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val zeroByteEvents=AdvisoryPolicy.eligible(settings,promo,0,now,ZoneId.systemDefault(),forecast)
+        if(zeroByteEvents.none {it.notificationId==2102})manager.cancel(2102)
+        if(zeroByteEvents.none {it.notificationId==2103})manager.cancel(2103)
+        if(!settings.dailyNotify && settings.expiryHours==null && settings.reloadLeadHours==null)return@exclusive
         val bytes=if(settings.dailyNotify)today(now) else 0
         val helper=NotificationHelper(context)
-        val events=AdvisoryPolicy.eligible(settings,promo,bytes,now,ZoneId.systemDefault())
+        val events=AdvisoryPolicy.eligible(settings,promo,bytes,now,ZoneId.systemDefault(),forecast)
         if("restore_pending" in state.consumed) {
             prefs.replace(state.copy(consumed=events.map {it.key}.toSet()));return@exclusive
         }

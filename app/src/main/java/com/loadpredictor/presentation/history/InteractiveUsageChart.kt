@@ -35,27 +35,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsageBucket
+import com.loadpredictor.presentation.common.UsageChartMath
+import com.loadpredictor.presentation.theme.AlertCardBorder
 import com.loadpredictor.presentation.theme.BorderHighlight
-import com.loadpredictor.presentation.theme.DarkOutline
+import com.loadpredictor.presentation.theme.ChartAverageLine
+import com.loadpredictor.presentation.theme.ChartBarTeal
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.MintPrimary
 import com.loadpredictor.presentation.theme.PurpleBadgeBackground
 import com.loadpredictor.presentation.theme.PurpleBadgeText
 import com.loadpredictor.presentation.theme.SurfaceLayer1
-import com.loadpredictor.presentation.theme.SurfaceRecessed
-import com.loadpredictor.presentation.theme.TextHighEmphasis
 import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.util.DataFormatter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Interactive Canvas / Column chart displaying day-by-day mobile data consumption.
@@ -97,12 +95,13 @@ fun InteractiveUsageChart(
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = PurpleBadgeBackground,
-                        border = BorderStroke(1.dp, Color(0xFF3B2D6B))
+                        border = BorderStroke(1.dp, AlertCardBorder)
                     ) {
                         Text(
                             text = "${formatDayLabel(selectedBucket.startTimestamp)}: ${DataFormatter.formatBytes(selectedBucket.totalBytes)}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
+                            fontFamily = DmMonoFontFamily,
                             color = PurpleBadgeText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -145,7 +144,7 @@ fun InteractiveUsageChart(
                     ) {
                         val avgY = size.height * (1f - (averageBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f))
                         drawLine(
-                            color = Color(0xFF263244),
+                            color = ChartAverageLine,
                             start = Offset(0f, avgY),
                             end = Offset(size.width, avgY),
                             strokeWidth = 2f,
@@ -165,10 +164,14 @@ fun InteractiveUsageChart(
                         val displayBuckets = buckets
                         displayBuckets.forEachIndexed { index, bucket ->
                             val isSelected = (bucket.startTimestamp == (selectedBucketTimestamp ?: buckets.lastOrNull()?.startTimestamp))
-                            val targetFraction = (bucket.totalBytes.toFloat() / maxBytes.toFloat()).coerceIn(0.04f, 1f)
+                            val targetFraction = UsageChartMath.barHeightFraction(
+                                bytes = bucket.totalBytes,
+                                maxBytes = maxBytes,
+                                minPositiveFraction = 0.04f
+                            )
                             val animatedHeightFraction by animateFloatAsState(
                                 targetValue = targetFraction,
-                                animationSpec = tween(durationMillis = 500),
+                                animationSpec = tween(durationMillis = 220),
                                 label = "barHeight"
                             )
 
@@ -187,16 +190,18 @@ fun InteractiveUsageChart(
                                         .fillMaxWidth(),
                                     contentAlignment = Alignment.BottomCenter
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(if (displayBuckets.size <= 7) 0.55f else 0.70f)
-                                            .fillMaxHeight(animatedHeightFraction)
-                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                            .background(
-                                                if (isSelected) MintPrimary
-                                                else Color(0xFF14B8A6).copy(alpha = 0.75f)
-                                            )
-                                    )
+                                    if (animatedHeightFraction > 0f) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(if (displayBuckets.size <= 7) 0.55f else 0.70f)
+                                                .fillMaxHeight(animatedHeightFraction)
+                                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                                .background(
+                                                    if (isSelected) MintPrimary
+                                                    else ChartBarTeal.copy(alpha = 0.75f)
+                                                )
+                                        )
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))

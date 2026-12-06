@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.MintPrimary
 import com.loadpredictor.presentation.theme.TextHighEmphasis
-import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.util.DataFormatter
 
@@ -53,6 +53,7 @@ fun HistoryMetricsRow(
                 text = dailyAvgText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = DmMonoFontFamily,
                 color = MintPrimary
             )
         }
@@ -69,6 +70,7 @@ fun HistoryMetricsRow(
                 text = totalBurntText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
+                fontFamily = DmMonoFontFamily,
                 color = TextHighEmphasis
             )
         }
@@ -86,6 +88,7 @@ fun HistoryMetricsRow(
                     text = peakDayText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = DmMonoFontFamily,
                     color = TextHighEmphasis
                 )
             }

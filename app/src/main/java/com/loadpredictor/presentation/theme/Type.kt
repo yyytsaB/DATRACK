@@ -2,37 +2,35 @@ package com.loadpredictor.presentation.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.R
 
 /**
- * Google Font Provider for downloadable fonts via Google Play Services.
- */
-private val GoogleFontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-private val OutfitFontName = GoogleFont("Outfit")
-
-/**
- * Outfit font family supporting standard, medium, semibold, and bold weights with system fallback.
+ * Bundled OFL Outfit font family supporting standard, medium, semibold, bold, and extrabold weights.
  */
 val OutfitFontFamily = FontFamily(
-    Font(googleFont = OutfitFontName, fontProvider = GoogleFontProvider, weight = FontWeight.Normal),
-    Font(googleFont = OutfitFontName, fontProvider = GoogleFontProvider, weight = FontWeight.Medium),
-    Font(googleFont = OutfitFontName, fontProvider = GoogleFontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = OutfitFontName, fontProvider = GoogleFontProvider, weight = FontWeight.Bold),
-    Font(googleFont = OutfitFontName, fontProvider = GoogleFontProvider, weight = FontWeight.ExtraBold)
+    Font(R.font.outfit_400, FontWeight.Normal),
+    Font(R.font.outfit_500, FontWeight.Medium),
+    Font(R.font.outfit_600, FontWeight.SemiBold),
+    Font(R.font.outfit_700, FontWeight.Bold),
+    Font(R.font.outfit_800, FontWeight.ExtraBold)
 )
 
 /**
- * App-wide Material 3 Typography utilizing the Outfit font family.
+ * Bundled OFL DM Mono font family for tabular numeric readouts, timestamps, and widget figures.
+ */
+val DmMonoFontFamily = FontFamily(
+    Font(R.font.dm_mono, FontWeight.Normal),
+    Font(R.font.dm_mono, FontWeight.Medium),
+    Font(R.font.dm_mono, FontWeight.SemiBold),
+    Font(R.font.dm_mono, FontWeight.Bold)
+)
+
+/**
+ * App-wide Material 3 Typography utilizing the bundled Outfit font family.
  */
 val LoadPredictorTypography = Typography(
     displayLarge = TextStyle(

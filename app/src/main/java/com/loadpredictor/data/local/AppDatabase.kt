@@ -16,7 +16,7 @@ import com.loadpredictor.data.local.entity.PromoEntity
 @Database(
     entities = [PromoEntity::class, com.loadpredictor.data.local.entity.BalanceCorrectionEntity::class],
     version = 6,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

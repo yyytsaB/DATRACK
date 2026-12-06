@@ -1,26 +1,20 @@
 package com.loadpredictor.presentation.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import android.content.Context
 import com.loadpredictor.domain.model.BurnForecast
 import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
 import com.loadpredictor.domain.usecase.GetActiveBurnForecastUseCase
+import com.loadpredictor.domain.usecase.GetActivePromoUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -33,16 +27,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-import com.loadpredictor.domain.usecase.GetActivePromoUseCase
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val getActivePromoUseCase: GetActivePromoUseCase = mockk(relaxed = true)
     private val getActiveBurnForecastUseCase: GetActiveBurnForecastUseCase = mockk(relaxed = true)
-    private val context: Context = mockk(relaxed = true)
-    private val appWidgetManager: AppWidgetManager = mockk(relaxed = true)
+
+    private var pinSupported = true
+    private var pinAccepted = true
+    private var pinRequestCount = 0
+    private val fakePinController = object : WidgetPinController {
+        override fun isPinSupported(): Boolean = pinSupported
+        override fun requestPinWidget(): Boolean {
+            if (!pinSupported) return false
+            pinRequestCount++
+            return pinAccepted
+        }
+    }
 
     private val forecastFlow = MutableStateFlow<BurnForecastResult>(BurnForecastResult.NoActivePromo)
     private val promoFlow = MutableStateFlow<Promo?>(null)
@@ -51,7 +53,7 @@ class WidgetsViewModelTest {
         id = 1L,
         name = "Smart Magic Data 99",
         totalAllowanceBytes = 2L * 1024L * 1024L * 1024L,
-        startTimestamp = System.currentTimeMillis() - 86400000L,
+        startTimestamp = 1_000_000L,
         expirationTimestamp = null,
         simSlot = SimSlot.SIM_1
     )
@@ -61,10 +63,10 @@ class WidgetsViewModelTest {
         dataUsedBytes = 500L * 1024L * 1024L,
         dataRemainingBytes = 1500L * 1024L * 1024L,
         burnRateBytesPerHour = 20.0 * 1024.0 * 1024.0,
-        estimatedDepletionTimestamp = System.currentTimeMillis() + 86400000L * 3,
+        estimatedDepletionTimestamp = 1_000_000L + 86_400_000L * 3,
         burnStatusIndex = 0.8,
         pace = BurnPace.ON_TRACK,
-        plainLanguageSummary = "⚡ On Track • 1.5 GB remaining",
+        plainLanguageSummary = "On Track • 1.5 GB remaining",
         isDepleted = false,
         timeRemainingMillis = null
     )
@@ -72,24 +74,22 @@ class WidgetsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        mockkStatic(AppWidgetManager::class)
-        every { AppWidgetManager.getInstance(any()) } returns appWidgetManager
-        every { context.getSystemService(Context.APPWIDGET_SERVICE) } returns appWidgetManager
-        every { appWidgetManager.isRequestPinAppWidgetSupported } returns true
+        pinSupported = true
+        pinAccepted = true
+        pinRequestCount = 0
         every { getActiveBurnForecastUseCase() } returns forecastFlow
         every { getActivePromoUseCase() } returns promoFlow
     }
 
     @After
     fun tearDown() {
-        unmockkStatic(AppWidgetManager::class)
         Dispatchers.resetMain()
     }
 
     @Test
     fun `initial uiState observes null forecast when no active promo exists`() = runTest {
         forecastFlow.value = BurnForecastResult.NoActivePromo
-        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, context)
+        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
         backgroundScope.launch { viewModel.uiState.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -102,7 +102,7 @@ class WidgetsViewModelTest {
     @Test
     fun `initial uiState observes active forecast when active promo exists`() = runTest {
         forecastFlow.value = BurnForecastResult.Success(testForecast)
-        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, context)
+        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
         backgroundScope.launch { viewModel.uiState.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -119,7 +119,7 @@ class WidgetsViewModelTest {
         promoFlow.value = testPromo
         coEvery { getActiveBurnForecastUseCase.execute(testPromo) } returns BurnForecastResult.Success(testForecast)
 
-        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, context)
+        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
         backgroundScope.launch { viewModel.uiState.collect {} }
         testDispatcher.scheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.activeForecast)
@@ -133,29 +133,26 @@ class WidgetsViewModelTest {
     }
 
     @Test
-    fun `requestPinWidget dispatches request to AppWidgetManager when supported`() {
-        every { appWidgetManager.isRequestPinAppWidgetSupported } returns true
-        every { appWidgetManager.requestPinAppWidget(any(), any(), any()) } returns true
+    fun `requestPinWidget dispatches request to controller when supported`() {
+        pinSupported = true
+        pinAccepted = true
 
-        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, context)
-        val result = viewModel.requestPinWidget(context)
+        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
+        val result = viewModel.requestPinWidget()
 
         assertTrue(result)
-        verify(exactly = 1) {
-            appWidgetManager.requestPinAppWidget(any<ComponentName>(), null, null)
-        }
+        assertEquals(1, pinRequestCount)
     }
 
     @Test
     fun `requestPinWidget returns false when pinning is unsupported`() {
-        every { appWidgetManager.isRequestPinAppWidgetSupported } returns false
+        pinSupported = false
 
-        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, context)
-        val result = viewModel.requestPinWidget(context)
+        val viewModel = WidgetsViewModel(getActivePromoUseCase, getActiveBurnForecastUseCase, fakePinController)
+        val result = viewModel.requestPinWidget()
 
         assertFalse(result)
-        verify(exactly = 0) {
-            appWidgetManager.requestPinAppWidget(any(), any(), any())
-        }
+        assertFalse(viewModel.uiState.value.isPinSupported)
+        assertEquals(0, pinRequestCount)
     }
 }

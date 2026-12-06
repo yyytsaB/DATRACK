@@ -3,6 +3,7 @@ package com.loadpredictor.presentation.alerts
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loadpredictor.appContainer
 import com.loadpredictor.data.local.AlertPreferencesDataSource
 import com.loadpredictor.data.notification.NotificationHelper
 import com.loadpredictor.worker.WorkManagerScheduler
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 class AlertsViewModel(
     private val alertPreferencesDataSource: AlertPreferencesDataSource,
     private val notificationHelper: NotificationHelper,
-    private val context: Context
+    private val onTriggerSync: () -> Unit
 ) : ViewModel() {
 
     private val _hasNotificationPermission = MutableStateFlow(notificationHelper.canPostNotifications())
@@ -50,28 +51,28 @@ class AlertsViewModel(
     fun onToggle50Alert(enabled: Boolean) {
         viewModelScope.launch {
             alertPreferencesDataSource.set50AlertEnabled(enabled)
-            WorkManagerScheduler.enqueueImmediateSync(context)
+            onTriggerSync()
         }
     }
 
     fun onToggle80Alert(enabled: Boolean) {
         viewModelScope.launch {
             alertPreferencesDataSource.set80AlertEnabled(enabled)
-            WorkManagerScheduler.enqueueImmediateSync(context)
+            onTriggerSync()
         }
     }
 
     fun onToggle90Alert(enabled: Boolean) {
         viewModelScope.launch {
             alertPreferencesDataSource.set90AlertEnabled(enabled)
-            WorkManagerScheduler.enqueueImmediateSync(context)
+            onTriggerSync()
         }
     }
 
     fun onTogglePrematureAlert(enabled: Boolean) {
         viewModelScope.launch {
             alertPreferencesDataSource.setPrematureAlertEnabled(enabled)
-            WorkManagerScheduler.enqueueImmediateSync(context)
+            onTriggerSync()
         }
     }
 
@@ -80,12 +81,11 @@ class AlertsViewModel(
             object : androidx.lifecycle.ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val alertPrefs = AlertPreferencesDataSource(context.applicationContext)
-                    val notificationHelper = NotificationHelper(context.applicationContext)
+                    val container = context.appContainer()
                     return AlertsViewModel(
-                        alertPreferencesDataSource = alertPrefs,
-                        notificationHelper = notificationHelper,
-                        context = context.applicationContext
+                        alertPreferencesDataSource = container.alertPreferencesDataSource,
+                        notificationHelper = container.notificationHelper,
+                        onTriggerSync = { WorkManagerScheduler.enqueueImmediateSync(container.appContext) }
                     ) as T
                 }
             }

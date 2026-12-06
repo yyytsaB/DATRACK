@@ -39,7 +39,8 @@ class MobileAppUsageSource(private val context:Context) {
                 uid==-5 -> "Tethering"
                 else -> "System or unavailable app (UID $uid)"
             }
-            MobileUidUsage(uid,label,bytes)
+            val packageName=if(packages.size==1)packages.first() else null
+            MobileUidUsage(uid,label,bytes,packageName)
         }.filter {it.bytes>0}.sortedByDescending {it.bytes}
     }
 }

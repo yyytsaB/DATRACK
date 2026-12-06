@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,19 +20,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsageBucket
+import com.loadpredictor.presentation.common.UsageChartMath
+import com.loadpredictor.presentation.theme.ChartBarTealBright
+import com.loadpredictor.presentation.theme.DarkLinearTrack
+import com.loadpredictor.presentation.theme.DarkOutlineVariant
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.MintPrimary
 import com.loadpredictor.presentation.theme.TextHighEmphasis
 import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.util.DataFormatter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Frameless daily consumption list displaying day-by-day records in reverse chronological order.
@@ -93,7 +95,7 @@ fun DailyBreakdownList(
 
                     if (index < reversedBuckets.lastIndex) {
                         HorizontalDivider(
-                            color = Color(0xFF181F2C),
+                            color = DarkOutlineVariant,
                             thickness = 1.dp,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
@@ -111,11 +113,16 @@ internal fun DailyBreakdownRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val fraction = (bucket.totalBytes.toFloat() / maxBytes.toFloat()).coerceIn(0.04f, 1f)
+    val fraction = UsageChartMath.barHeightFraction(
+        bytes = bucket.totalBytes,
+        maxBytes = maxBytes,
+        minPositiveFraction = 0.04f
+    )
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -144,15 +151,17 @@ internal fun DailyBreakdownRow(
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(0xFF1E2636))
+                .background(DarkLinearTrack)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(fraction)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (isSelected) MintPrimary else Color(0xFF2DD4BF))
-            )
+            if (fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (isSelected) MintPrimary else ChartBarTealBright)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -162,6 +171,7 @@ internal fun DailyBreakdownRow(
             text = DataFormatter.formatBytes(bucket.totalBytes),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
+            fontFamily = DmMonoFontFamily,
             color = if (isSelected) MintPrimary else TextHighEmphasis
         )
     }

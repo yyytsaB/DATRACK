@@ -1,38 +1,31 @@
 package com.loadpredictor.presentation.widget
 
-import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -43,17 +36,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,57 +51,59 @@ import com.loadpredictor.domain.model.BurnForecast
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
+import com.loadpredictor.presentation.common.ForecastCopy
 import com.loadpredictor.presentation.theme.BorderHighlight
 import com.loadpredictor.presentation.theme.DarkBackground
-import com.loadpredictor.presentation.theme.DarkLinearTrack
-import com.loadpredictor.presentation.theme.DarkOutlineVariant
 import com.loadpredictor.presentation.theme.DarkRingTrack
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
 import com.loadpredictor.presentation.theme.LightCardOutline
 import com.loadpredictor.presentation.theme.LightCardSurface
-import com.loadpredictor.presentation.theme.LightLinearTrack
 import com.loadpredictor.presentation.theme.LightRingTrack
 import com.loadpredictor.presentation.theme.MintOnPrimary
 import com.loadpredictor.presentation.theme.MintPrimary
+import com.loadpredictor.presentation.theme.MintPrimaryLight
 import com.loadpredictor.presentation.theme.PaceCalibrating
 import com.loadpredictor.presentation.theme.PaceCalibratingContainer
 import com.loadpredictor.presentation.theme.PaceCalibratingText
-import com.loadpredictor.presentation.theme.PaceConservative
-import com.loadpredictor.presentation.theme.PaceConservativeContainer
-import com.loadpredictor.presentation.theme.PaceConservativeText
-import com.loadpredictor.presentation.theme.PaceCritical
-import com.loadpredictor.presentation.theme.PaceCriticalContainer
-import com.loadpredictor.presentation.theme.PaceCriticalText
-import com.loadpredictor.presentation.theme.PaceOnTrack
-import com.loadpredictor.presentation.theme.PaceOnTrackContainer
-import com.loadpredictor.presentation.theme.PaceOnTrackText
 import com.loadpredictor.presentation.theme.SurfaceLayer1
 import com.loadpredictor.presentation.theme.TextHighEmphasis
 import com.loadpredictor.presentation.theme.TextLightHigh
-import com.loadpredictor.presentation.theme.TextLightLow
 import com.loadpredictor.presentation.theme.TextLightMedium
 import com.loadpredictor.presentation.theme.TextLowEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
+import com.loadpredictor.presentation.theme.getDataProgressColor
+import com.loadpredictor.presentation.theme.getPaceAccentColor
 import com.loadpredictor.util.DataFormatter
 import kotlinx.coroutines.launch
 
 /**
- * Preview and pinning gallery for Glance Home Screen widgets.
- *
- * Provides pixel-accurate preview cards for 2x2 (Compact) and 4x2 (Wide) sizes
- * in both Dark and Light visual variants matching the reference UI.
+ * Preview and pinning gallery for adaptive Light/Dark Glance Home Screen widgets.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetsScreen(
     viewModel: WidgetsViewModel,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    WidgetsScreenContent(
+        uiState = uiState,
+        onPinWidget = viewModel::requestPinWidget,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WidgetsScreenContent(
+    uiState: WidgetsUiState,
+    onPinWidget: () -> Boolean,
+    modifier: Modifier = Modifier
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
+        modifier = modifier.fillMaxSize(),
         containerColor = DarkBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -132,14 +124,13 @@ fun WidgetsScreen(
         }
     ) { innerPadding ->
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Intro Callout Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -155,7 +146,7 @@ fun WidgetsScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Keep track of your Philippine prepaid load at a glance. Preview live widget layouts below and request direct placement to your home screen.",
+                        text = "Keep track of your Philippine prepaid load at a glance. The responsive widget adapts to 2×1 compact or 4×1 wide when resized and follows your launcher's Light or Dark theme.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMediumEmphasis,
                         lineHeight = 18.sp
@@ -163,12 +154,37 @@ fun WidgetsScreen(
                 }
             }
 
-            // Effective forecast to display (live active forecast or sample demo fallback)
+            if (uiState.activeForecast == null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = PaceCalibratingContainer,
+                    border = BorderStroke(1.dp, PaceCalibrating.copy(alpha = 0.4f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = PaceCalibratingText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Sample preview · Add an active promo to preview your live balance.",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = PaceCalibratingText
+                        )
+                    }
+                }
+            }
+
             val displayForecast = uiState.activeForecast ?: createSampleDemoForecast()
 
-            // -----------------------------------------------------------------------
             // SECTION 1: 2x1 COMPACT WIDGET (Dark & Light Variants)
-            // -----------------------------------------------------------------------
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "2×1 COMPACT",
@@ -178,7 +194,6 @@ fun WidgetsScreen(
                     letterSpacing = 1.2.sp
                 )
 
-                // Side-by-side Dark & Light 2x1 Compact Cards (True 2-column width)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -203,42 +218,9 @@ fun WidgetsScreen(
                         CompactWidgetPreviewCard(forecast = displayForecast, isLight = true)
                     }
                 }
-
-                // Pin Action Button
-                Button(
-                    onClick = {
-                        val dispatched = viewModel.requestPinWidget(context)
-                        coroutineScope.launch {
-                            if (dispatched) {
-                                snackbarHostState.showSnackbar("Confirm placement, then resize on your home screen. Your launcher chooses the initial size.")
-                            } else {
-                                snackbarHostState.showSnackbar("Widget pinning is not supported by your launcher. Add manually from your home screen.")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MintPrimary,
-                        contentColor = MintOnPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PushPin,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Pin 2×1 Widget",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
 
-            // -----------------------------------------------------------------------
             // SECTION 2: 4x1 WIDE WIDGET (Dark & Light Variants)
-            // -----------------------------------------------------------------------
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "4×1 WIDE",
@@ -248,7 +230,6 @@ fun WidgetsScreen(
                     letterSpacing = 1.2.sp
                 )
 
-                // Dark Wide Card
                 Text(
                     text = "Dark",
                     style = MaterialTheme.typography.labelSmall,
@@ -258,49 +239,48 @@ fun WidgetsScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Light Wide Card
                 Text(
                     text = "Light",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextLowEmphasis
                 )
                 WideWidgetPreviewCard(forecast = displayForecast, isLight = true)
-
-                // Pin Action Button
-                Button(
-                    onClick = {
-                        val dispatched = viewModel.requestPinWidget(context)
-                        coroutineScope.launch {
-                            if (dispatched) {
-                                snackbarHostState.showSnackbar("Confirm placement, then resize on your home screen. Your launcher chooses the initial size.")
-                            } else {
-                                snackbarHostState.showSnackbar("Widget pinning is not supported by your launcher. Add manually from your home screen.")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MintPrimary,
-                        contentColor = MintOnPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PushPin,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Pin 4×1 Widget",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
 
-            // -----------------------------------------------------------------------
+            // Single honest Pin Action Button
+            Button(
+                onClick = {
+                    val dispatched = onPinWidget()
+                    coroutineScope.launch {
+                        if (dispatched) {
+                            snackbarHostState.showSnackbar("Confirm placement, then drag the handles to switch between 2×1 compact and 4×1 wide.")
+                        } else {
+                            snackbarHostState.showSnackbar("Widget pinning is not supported by your launcher. Add DATRACK manually from your home screen.")
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MintPrimary,
+                    contentColor = MintOnPrimary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PushPin,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Pin widget to home screen",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             // Launcher Instructions & Fallback Footer
-            // -----------------------------------------------------------------------
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -322,9 +302,9 @@ fun WidgetsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = if (uiState.isPinSupported) {
-                            "Tapping 'Pin Widget' requests your launcher to place the widget. You will be prompted by your launcher to confirm placement."
+                            "Your launcher places one adaptive widget that resizes cleanly between 2×1 compact and 4×1 wide and matches your system Light or Dark theme."
                         } else {
-                            "Automatic pinning is not supported by your launcher. You can add the widget manually by touching and holding an empty spot on your home screen, tapping 'Widgets', and selecting Datrack."
+                            "Automatic pinning is not supported by your launcher. Touch and hold an empty spot on your home screen, open 'Widgets', and select DATRACK."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMediumEmphasis,
@@ -336,20 +316,17 @@ fun WidgetsScreen(
     }
 }
 
-// ---------------------------------------------------------------------------
-// Native Jetpack Compose Lookalike Preview Cards (2x1 and 4x1)
-// ---------------------------------------------------------------------------
-
 @Composable
 private fun CompactWidgetPreviewCard(
     forecast: BurnForecast,
     isLight: Boolean
 ) {
+    val isDarkTheme = !isLight
     val dataPair = DataFormatter.formatDataPair(
         remainingBytes = forecast.dataRemainingBytes,
         totalAllowanceBytes = forecast.promo.totalAllowanceBytes
     )
-    val paceColor = getPaceColor(forecast.pace)
+    val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme)
     val paceLabel = getPaceLabel(forecast.pace, forecast.promo.isNoExpiry)
     val remainingFraction = if (forecast.promo.totalAllowanceBytes > 0L) {
         (forecast.dataRemainingBytes.toFloat() / forecast.promo.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
@@ -378,10 +355,9 @@ private fun CompactWidgetPreviewCard(
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left: Progress Ring
             Canvas(modifier = Modifier.size(34.dp)) {
                 val strokeWidth = 4.dp.toPx()
-                val progressColor = com.loadpredictor.presentation.theme.getDataProgressColor(remainingFraction)
+                val progressColor = getDataProgressColor(remainingFraction, isDarkTheme)
                 drawCircle(
                     color = trackColor,
                     style = Stroke(width = strokeWidth)
@@ -399,7 +375,6 @@ private fun CompactWidgetPreviewCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Right: Balance + SIM / Pace
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
@@ -408,6 +383,7 @@ private fun CompactWidgetPreviewCard(
                     text = dataPair.remainingFormatted,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = DmMonoFontFamily,
                     fontSize = 14.sp,
                     color = heroTextColor,
                     maxLines = 1
@@ -438,23 +414,18 @@ private fun WideWidgetPreviewCard(
     forecast: BurnForecast,
     isLight: Boolean
 ) {
+    val isDarkTheme = !isLight
     val dataPair = DataFormatter.formatDataPair(
         remainingBytes = forecast.dataRemainingBytes,
         totalAllowanceBytes = forecast.promo.totalAllowanceBytes
     )
-    val paceColor = getPaceColor(forecast.pace)
-    val paceLabel = getPaceLabel(forecast.pace, forecast.promo.isNoExpiry)
-    val remainingFraction = if (forecast.promo.totalAllowanceBytes > 0L) {
-        (forecast.dataRemainingBytes.toFloat() / forecast.promo.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme)
+    val brandAccent = if (isLight) MintPrimaryLight else MintPrimary
 
     val cardBg = if (isLight) LightCardSurface else SurfaceLayer1
     val cardBorder = if (isLight) LightCardOutline else BorderHighlight
     val titleColor = if (isLight) TextLightHigh else TextHighEmphasis
     val secondaryColor = if (isLight) TextLightMedium else TextMediumEmphasis
-    val linearTrackColor = if (isLight) LightLinearTrack else DarkLinearTrack
     val simLabel = if (forecast.promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
     val etaText = formatDepletionEta(forecast)
 
@@ -472,7 +443,6 @@ private fun WideWidgetPreviewCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Column: Brand/SIM + Remaining balance
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
@@ -482,7 +452,7 @@ private fun WideWidgetPreviewCard(
                         text = "DATRACK",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MintPrimary,
+                        color = brandAccent,
                         fontSize = 10.sp
                     )
                     Text(
@@ -498,12 +468,14 @@ private fun WideWidgetPreviewCard(
                         text = dataPair.remainingFormatted,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = DmMonoFontFamily,
                         fontSize = 18.sp,
                         color = titleColor
                     )
                     Text(
                         text = " / ${dataPair.totalFormatted}",
                         style = MaterialTheme.typography.bodySmall,
+                        fontFamily = DmMonoFontFamily,
                         color = secondaryColor,
                         fontSize = 11.sp
                     )
@@ -512,7 +484,6 @@ private fun WideWidgetPreviewCard(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Right Column: Sparkline + ETA
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
@@ -522,17 +493,18 @@ private fun WideWidgetPreviewCard(
                 } else {
                     0L
                 }
-                val sparklineBitmap = remember(forecast) {
+                val sparklineBitmap = remember(forecast, isDarkTheme) {
                     renderGlanceSparklineBitmap(
                         remainingBytes = forecast.dataRemainingBytes,
                         totalAllowanceBytes = forecast.promo.totalAllowanceBytes,
                         dailyBurnRateBytes = dailyBurnRate,
                         estimatedDepletionTimestamp = forecast.estimatedDepletionTimestamp,
                         expirationTimestamp = forecast.promo.expirationTimestamp,
-                        pace = forecast.pace
+                        pace = forecast.pace,
+                        isDarkTheme = isDarkTheme
                     )
                 }
-                androidx.compose.foundation.Image(
+                Image(
                     bitmap = sparklineBitmap.asImageBitmap(),
                     contentDescription = "Projected depletion curve",
                     modifier = Modifier
@@ -553,72 +525,6 @@ private fun WideWidgetPreviewCard(
     }
 }
 
-@Composable
-private fun WidePacePill(
-    pace: BurnPace,
-    isLight: Boolean,
-    isNoExpiry: Boolean
-) {
-    val paceColor = getPaceColor(pace)
-    val paceLabel = getPaceLabel(pace, isNoExpiry)
-
-    val (darkBg, lightBg, darkText, lightText) = when (pace) {
-        BurnPace.EXPIRED, BurnPace.BURNING_FAST, BurnPace.DEPLETED -> Quadruple(
-            PaceCriticalContainer,
-            Color(0xFFFEEBEB),
-            PaceCriticalText,
-            PaceCritical
-        )
-        BurnPace.ON_TRACK -> Quadruple(
-            PaceOnTrackContainer,
-            Color(0xFFE6F9F0),
-            PaceOnTrackText,
-            PaceOnTrack
-        )
-        BurnPace.CONSERVATIVE -> Quadruple(
-            PaceConservativeContainer,
-            Color(0xFFE8F6FD),
-            PaceConservativeText,
-            PaceConservative
-        )
-        BurnPace.INSUFFICIENT_DATA -> Quadruple(
-            PaceCalibratingContainer,
-            Color(0xFFFEF3C7),
-            PaceCalibratingText,
-            PaceCalibrating
-        )
-    }
-
-    val pillBg = if (isLight) lightBg else darkBg
-    val pillTextColor = if (isLight) lightText else darkText
-
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = pillBg
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .background(paceColor, CircleShape)
-            )
-            Text(
-                text = paceLabel,
-                color = pillTextColor,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp
-            )
-        }
-    }
-}
-
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
 private fun getPaceLabel(pace: BurnPace, isNoExpiry: Boolean): String = when (pace) {
     BurnPace.BURNING_FAST -> "Cutting It Close"
     BurnPace.ON_TRACK -> if (isNoExpiry) "Steady" else "On Track"
@@ -628,25 +534,19 @@ private fun getPaceLabel(pace: BurnPace, isNoExpiry: Boolean): String = when (pa
     BurnPace.INSUFFICIENT_DATA -> "Calibrating"
 }
 
-private fun getPaceColor(pace: BurnPace): Color = when (pace) {
-    BurnPace.BURNING_FAST -> PaceCritical
-    BurnPace.ON_TRACK -> PaceOnTrack
-    BurnPace.CONSERVATIVE -> PaceConservative
-    BurnPace.EXPIRED, BurnPace.DEPLETED -> PaceCritical
-    BurnPace.INSUFFICIENT_DATA -> PaceCalibrating
-}
-
 private fun formatDepletionEta(forecast: BurnForecast): String {
-    return com.loadpredictor.presentation.common.ForecastCopy.widgetSummary(forecast.pace,
-        forecast.estimatedDepletionTimestamp, forecast.promo.isNoExpiry, System.currentTimeMillis(), true)
+    return ForecastCopy.widgetSummary(
+        pace = forecast.pace,
+        depletion = forecast.estimatedDepletionTimestamp,
+        noExpiry = forecast.promo.isNoExpiry,
+        now = System.currentTimeMillis(),
+        wide = true
+    )
 }
 
-/**
- * Creates a clean sample demo forecast when no active promo is currently configured.
- */
 private fun createSampleDemoForecast(): BurnForecast {
-    val sampleTotal = 8L * 1024L * 1024L * 1024L // 8 GB
-    val sampleRemaining = (2.8 * 1024.0 * 1024.0 * 1024.0).toLong() // 2.8 GB
+    val sampleTotal = 8L * 1024L * 1024L * 1024L
+    val sampleRemaining = (2.8 * 1024.0 * 1024.0 * 1024.0).toLong()
     val sampleUsed = sampleTotal - sampleRemaining
     val promo = Promo(
         id = 999L,

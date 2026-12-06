@@ -7,8 +7,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.BurnPace
+import com.loadpredictor.presentation.theme.DarkRingTrack
+import com.loadpredictor.presentation.theme.DmMonoFontFamily
+import com.loadpredictor.presentation.theme.TextLowEmphasis
+import com.loadpredictor.presentation.theme.TextMediumEmphasis
 import com.loadpredictor.presentation.theme.getDataProgressColor
 
 /**
@@ -41,8 +47,7 @@ import com.loadpredictor.presentation.theme.getDataProgressColor
 @Composable
 fun RadialPaceRing(
     remainingRatio: Float, // 0.0f to 1.0f (remaining / total)
-    remainingFormatted: String, // e.g. "2.8" or "17.5 GB"
-    totalAllowanceFormatted: String, // e.g. "8 GB" or "24 GB"
+    heroDisplay: HeroBalanceDisplay,
     pace: BurnPace,
     modifier: Modifier = Modifier,
     size: Dp = 230.dp,
@@ -60,7 +65,7 @@ fun RadialPaceRing(
     )
 
     val ringColor = getDataProgressColor(remainingRatio)
-    val trackColor = Color(0xFF1E2532)
+    val trackColor = DarkRingTrack
 
     Box(
         modifier = modifier.size(size),
@@ -150,30 +155,47 @@ fun RadialPaceRing(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(16.dp)
         ) {
-            val parts = remainingFormatted.trim().split(" ")
-            val numberPart = parts.getOrNull(0) ?: remainingFormatted
-
-            Text(
-                text = numberPart,
-                fontSize = 46.sp,
-                fontWeight = FontWeight.Bold,
-                color = ringColor,
-                letterSpacing = (-1).sp,
-                lineHeight = 48.sp
-            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = heroDisplay.primaryValue,
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = DmMonoFontFamily,
+                    color = ringColor,
+                    letterSpacing = (-1).sp,
+                    lineHeight = 44.sp,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline()
+                )
+                if (heroDisplay.unitLabel.isNotEmpty()) {
+                    Text(
+                        text = heroDisplay.unitLabel,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = DmMonoFontFamily,
+                        color = ringColor.copy(alpha = 0.88f),
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline()
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "of $totalAllowanceFormatted",
+                text = heroDisplay.totalLabel,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF8E9AA8)
+                fontFamily = DmMonoFontFamily,
+                color = TextMediumEmphasis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "remaining",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color(0xFF5A6678)
+                color = TextLowEmphasis
             )
         }
     }

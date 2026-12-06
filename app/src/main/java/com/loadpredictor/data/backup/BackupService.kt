@@ -24,6 +24,7 @@ class BackupService(context:Context,
     private val target=AtomicFile(File(directory,"restore-target.json"))
     private val safety=AtomicFile(File(directory,"restore-before.json"))
     private fun exists(file:AtomicFile)=file.baseFile.exists() || File(file.baseFile.path+".bak").exists()
+    fun hasPendingRecovery():Boolean=exists(target)
     private fun write(file:AtomicFile,doc:BackupDocument) {
         val bytes=BackupCodec.encode(doc);val stream=file.startWrite()
         try {stream.write(bytes);file.finishWrite(stream)}catch(e:Exception){file.failWrite(stream);throw e}

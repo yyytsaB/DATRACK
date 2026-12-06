@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /**
  * Utility helper to verify and request the PACKAGE_USAGE_STATS permission (Usage Access).
@@ -48,7 +49,7 @@ class UsageAccessHelper(private val context: Context) {
      * with a fallback to the general Usage Access settings list.
      */
     fun createUsageAccessSettingsIntent(): Intent {
-        val packageUri = Uri.parse("package:${context.packageName}")
+        val packageUri = "package:${context.packageName}".toUri()
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri)
         if (intent.resolveActivity(context.packageManager) != null) {
             return intent.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }

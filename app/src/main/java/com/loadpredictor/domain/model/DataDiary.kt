@@ -32,7 +32,41 @@ object DiaryCsv {
         return lines.joinToString("\r\n",postfix="\r\n")
     }
 }
-data class MobileUidUsage(val uid:Int,val label:String,val bytes:Long)
+data class MobileUidUsage(
+    val uid: Int,
+    val label: String,
+    val bytes: Long,
+    val packageName: String? = null
+)
+
+data class HistoryAppAttributionSummary(
+    val deviceTotalBytes: Long,
+    val attributedTotalBytes: Long,
+    val unattributedDiffBytes: Long,
+    val exceedsDeviceTotal: Boolean
+) {
+    fun shareFraction(rowBytes: Long): Float =
+        if (deviceTotalBytes <= 0L) 0f
+        else (rowBytes.coerceAtLeast(0L).toDouble() / deviceTotalBytes.toDouble())
+            .toFloat()
+            .coerceIn(0f, 1f)
+
+    companion object {
+        fun from(rows: List<MobileUidUsage>, deviceTotalBytes: Long): HistoryAppAttributionSummary {
+            val safeDeviceTotal = deviceTotalBytes.coerceAtLeast(0L)
+            val attributedTotal = rows.fold(0L) { total, row ->
+                val add = row.bytes.coerceAtLeast(0L)
+                if (Long.MAX_VALUE - total < add) Long.MAX_VALUE else total + add
+            }
+            return HistoryAppAttributionSummary(
+                deviceTotalBytes = safeDeviceTotal,
+                attributedTotalBytes = attributedTotal,
+                unattributedDiffBytes = (safeDeviceTotal - attributedTotal).coerceAtLeast(0L),
+                exceedsDeviceTotal = attributedTotal > safeDeviceTotal
+            )
+        }
+    }
+}
 object MobileAttribution {
     fun aggregate(rows:List<Pair<Int,Long>>):Map<Int,Long> {
         val totals=linkedMapOf<Int,Long>()

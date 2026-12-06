@@ -5,31 +5,35 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,26 +41,17 @@ import androidx.compose.ui.unit.sp
 import com.loadpredictor.presentation.theme.DarkBackground
 import com.loadpredictor.presentation.theme.MintOnPrimary
 import com.loadpredictor.presentation.theme.MintPrimary
+import com.loadpredictor.presentation.theme.SimBadgeContainer
 import com.loadpredictor.presentation.theme.TextHighEmphasis
 import com.loadpredictor.presentation.theme.TextMediumEmphasis
 
-/**
- * 1-to-1 exact replica of the No Active Promo empty state screen matching preview (2).webp:
- * - TopAppBar: "Load Predictor" title + circular 3-dots overflow button
- * - Centered circular dark teal badge with dashed mint circle and exclamation mark
- * - "No active promo" hero title
- * - "Set up your data promo to start tracking how long it will last." copy
- * - Mint "Set up your promo" pill button
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoActivePromoScreen(
     onConfigureClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDataTools: () -> Unit = {}
 ) {
-    val mintTeal = MintPrimary
-    val darkTealBadgeBg = Color(0xFF102123)
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = DarkBackground,
@@ -67,10 +62,22 @@ fun NoActivePromoScreen(
                         text = "DATRACK",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                        fontStyle = FontStyle.Italic,
                         letterSpacing = 1.sp,
                         color = TextHighEmphasis
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = onOpenDataTools,
+                        modifier = Modifier.semantics { contentDescription = "Data and support" }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = MintPrimary
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = DarkBackground,
@@ -87,24 +94,23 @@ fun NoActivePromoScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Circular Dark Teal Badge with Dashed Ring and Exclamation Mark
             Box(
                 modifier = Modifier
                     .size(88.dp)
-                    .background(darkTealBadgeBg, CircleShape),
+                    .background(SimBadgeContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.size(46.dp)) {
                     val strokeWidth = 2.dp.toPx()
                     val pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
                     drawCircle(
-                        color = mintTeal,
+                        color = MintPrimary,
                         style = Stroke(width = strokeWidth, pathEffect = pathEffect)
                     )
                 }
                 Text(
                     text = "!",
-                    color = mintTeal,
+                    color = MintPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
                     textAlign = TextAlign.Center
@@ -113,7 +119,6 @@ fun NoActivePromoScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Title
             Text(
                 text = "No active promo",
                 fontSize = 22.sp,
@@ -124,7 +129,6 @@ fun NoActivePromoScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Body Description
             Text(
                 text = "Set up your data promo to start tracking how long it will last.",
                 fontSize = 14.sp,
@@ -136,15 +140,15 @@ fun NoActivePromoScreen(
 
             Spacer(modifier = Modifier.height(36.dp))
 
-            // Set up your promo Button
             Button(
                 onClick = onConfigureClick,
                 modifier = Modifier
-                    .width(220.dp)
-                    .height(50.dp),
+                    .defaultMinSize(minWidth = 220.dp)
+                    .heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = mintTeal,
+                    containerColor = MintPrimary,
                     contentColor = MintOnPrimary
                 )
             ) {

@@ -4,9 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.loadpredictor.data.local.AppDatabase
+import com.loadpredictor.appContainer
 import com.loadpredictor.data.local.NotificationPreferencesDataSource
-import com.loadpredictor.data.repository.PromoRepositoryImpl
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
 import com.loadpredictor.domain.repository.PromoRepository
@@ -182,33 +181,24 @@ class PromoViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val appContext = context.applicationContext
-                    val database = AppDatabase.getInstance(appContext)
-                    val promoRepo = PromoRepositoryImpl(database.promoDao())
-                    val savePromoUseCase = SavePromoUseCase(promoRepo)
-                    val getActivePromoUseCase = GetActivePromoUseCase(promoRepo)
-                    val notificationPrefs = NotificationPreferencesDataSource(appContext)
-
-                    val usageHelper = com.loadpredictor.data.stats.UsageAccessHelper(appContext)
-                    val networkStatsDataSource = com.loadpredictor.data.stats.NetworkStatsDataSource(appContext)
-                    val usageRepo = com.loadpredictor.data.repository.UsageRepositoryImpl(usageHelper, networkStatsDataSource)
-                    val getActiveBurnForecastUseCase = com.loadpredictor.domain.usecase.GetActiveBurnForecastUseCase(promoRepo, usageRepo,
-                        getDailyUsageBreakdownUseCase = com.loadpredictor.domain.usecase.GetDailyUsageBreakdownUseCase(usageRepo))
-
+                    val container = context.appContainer()
+                    val appContext = container.appContext
                     return PromoViewModel(
-                        promoRepository = promoRepo,
-                        savePromoUseCase = savePromoUseCase,
-                        getActivePromoUseCase = getActivePromoUseCase,
-                        getActiveBurnForecastUseCase = getActiveBurnForecastUseCase,
-                        notificationPreferences = notificationPrefs,
+                        promoRepository = container.promoRepository,
+                        savePromoUseCase = container.savePromoUseCase,
+                        getActivePromoUseCase = container.getActivePromoUseCase,
+                        getActiveBurnForecastUseCase = container.getActiveBurnForecastUseCase,
+                        notificationPreferences = container.notificationPreferencesDataSource,
                         onPromoMutated = {
-                            (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(2102)
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                            nm.cancel(2102)
+                            nm.cancel(2103)
+                            container.applicationScope.launch {
                                 try {
                                     com.loadpredictor.presentation.widget.WidgetSyncHelper.syncWidgetState(
                                         context = appContext,
-                                        promoRepository = promoRepo,
-                                        usageRepository = usageRepo
+                                        promoRepository = container.promoRepository,
+                                        usageRepository = container.usageRepository
                                     )
                                 } catch (_: Throwable) {}
                             }
