@@ -1,5 +1,8 @@
 package com.loadpredictor.presentation.dashboard
 
+import com.loadpredictor.presentation.common.CappedFontScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -69,17 +72,21 @@ fun TactileFuelGauge(
     val pipColor = colors.surface1
     val percentText = "${(targetProgress * 100f).roundToInt()}%"
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
+        // The dial grows with the text size as far as the card allows; past that the
+        // text inside stops growing, so it never runs into the ring.
+        val fontScale = LocalDensity.current.fontScale
+        val dialSize = minOf(DIAL_SIZE * fontScale.coerceIn(1f, 1.4f), maxWidth)
         Box(
-            modifier = Modifier.size(228.dp),
+            modifier = Modifier.size(dialSize),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(228.dp)) {
+            Canvas(modifier = Modifier.size(dialSize)) {
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val outerRadius = size.minDimension / 2f - 2.dp.toPx()
 
@@ -162,74 +169,78 @@ fun TactileFuelGauge(
 
             val gaugeDescription = "${heroDisplay.primaryValue} ${heroDisplay.unitLabel} remaining " +
                 "${heroDisplay.totalLabel}, $percentText"
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clearAndSetSemantics { contentDescription = gaugeDescription }
-                    .padding(horizontal = 32.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+            CappedFontScale(dialSize / DIAL_SIZE) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clearAndSetSemantics { contentDescription = gaugeDescription }
+                        .padding(horizontal = 32.dp)
                 ) {
-                    Text(
-                        text = heroDisplay.primaryValue,
-                        fontSize = if (heroDisplay.primaryValue.length >= 4) 36.sp else 42.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = colors.textHigh,
-                        letterSpacing = (-1.5).sp,
-                        lineHeight = 44.sp,
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                    if (heroDisplay.unitLabel.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = heroDisplay.unitLabel,
-                            fontSize = 16.sp,
+                            text = heroDisplay.primaryValue,
+                            fontSize = if (heroDisplay.primaryValue.length >= 4) 36.sp else 42.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = colors.textHigh,
+                            letterSpacing = (-1.5).sp,
+                            lineHeight = 44.sp,
+                            maxLines = 1,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                        if (heroDisplay.unitLabel.isNotEmpty()) {
+                            Text(
+                                text = heroDisplay.unitLabel,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                color = gaugeColor,
+                                maxLines = 1,
+                                modifier = Modifier.alignByBaseline()
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = heroDisplay.totalLabel,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = colors.textMedium,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "remaining",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = colors.textLow,
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = colors.surface2
+                    ) {
+                        Text(
+                            text = percentText,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = JetBrainsMonoFontFamily,
                             color = gaugeColor,
                             maxLines = 1,
-                            modifier = Modifier.alignByBaseline()
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = heroDisplay.totalLabel,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = colors.textMedium,
-                    maxLines = 1
-                )
-                Text(
-                    text = "remaining",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = colors.textLow,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = colors.surface2
-                ) {
-                    Text(
-                        text = percentText,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = gaugeColor,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
                 }
             }
         }
     }
 }
+
+private val DIAL_SIZE = 228.dp
 
 @Composable
 fun RadialPaceRing(

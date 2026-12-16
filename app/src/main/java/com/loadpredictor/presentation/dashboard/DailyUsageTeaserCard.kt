@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.dashboard
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -33,6 +35,7 @@ import com.loadpredictor.presentation.common.UsageChartMath
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailyUsageTeaserCard(
     buckets: List<UsageBucket>,
@@ -53,14 +56,15 @@ fun DailyUsageTeaserCard(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        // The date range drops to its own line when large text leaves no room beside the title.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Daily Usage",
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.padding(end = 12.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.textHigh

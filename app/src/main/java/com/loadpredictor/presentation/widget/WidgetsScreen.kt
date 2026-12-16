@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.widget
 
+import com.loadpredictor.presentation.common.CappedFontScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -376,18 +377,21 @@ private fun PreviewSurface(isDark: Boolean, description: String, modifier: Modif
         colors = CardDefaults.cardColors(containerColor = palette.surface1),
         border = BorderStroke(1.dp, palette.outline)
     ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) { content() }
-            Spacer(modifier = Modifier.width(10.dp))
-            Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = null,
-                tint = palette.textMedium,
-                modifier = Modifier.size(18.dp)
-            )
+        // A miniature of a fixed-size widget; its words are read from the card description.
+        CappedFontScale(1f) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) { content() }
+                Spacer(modifier = Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    tint = palette.textMedium,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.navigation
 
+import com.loadpredictor.presentation.common.CappedFontScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -43,11 +44,16 @@ fun LoadPredictorBottomBar(
                         )
                     },
                     label = {
-                        Text(
-                            text = destination.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                        )
+                        // Five tabs share the width, so bigger text would break words apart.
+                        CappedFontScale(1.3f) {
+                            Text(
+                                text = destination.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colors.primary,

@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.history
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +120,8 @@ internal fun DailyBreakdownRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.width(68.dp)) {
+        // Scales with the text so "Thursday" stays on one line and the bars stay aligned.
+        Column(modifier = Modifier.width(68.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))) {
             Text(
                 text = formatDateMonthDay(bucket.startTimestamp),
                 fontSize = 13.sp,

@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.dashboard
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,8 @@ import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.presentation.theme.SpaceGroteskFontFamily
 import com.loadpredictor.util.DataFormatter
+
+private const val STACKED_FONT_SCALE = 1.5f
 
 /**
  * Unified 3-column hardware readout rail displayed below the Tactile Fuel Gauge.
@@ -66,38 +70,38 @@ fun DashboardStatChips(
         color = colors.surface1,
         border = BorderStroke(1.dp, colors.outline)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StatReadoutCell(
-                value = dailyAvgText,
-                // The rate the forecast runs on, not the History screen's average of past days.
-                label = "Daily pace",
-                modifier = Modifier.weight(1f)
-            )
-            VerticalDivider(
-                thickness = 1.dp,
-                color = colors.outlineVariant,
-                modifier = Modifier.fillMaxHeight()
-            )
-            StatReadoutCell(
-                value = validityValue,
-                label = validityLabel,
-                modifier = Modifier.weight(1f)
-            )
-            VerticalDivider(
-                thickness = 1.dp,
-                color = colors.outlineVariant,
-                modifier = Modifier.fillMaxHeight()
-            )
-            StatReadoutCell(
-                value = narrative.runwayValue,
-                label = narrative.runwayLabel,
-                modifier = Modifier.weight(1f)
-            )
+        val readouts = listOf(
+            // The rate the forecast runs on, not the History screen's average of past days.
+            dailyAvgText to "Daily pace",
+            validityValue to validityLabel,
+            narrative.runwayValue to narrative.runwayLabel
+        )
+        // Three columns cannot hold large text, so the readouts stack instead.
+        if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                readouts.forEachIndexed { index, (value, label) ->
+                    if (index > 0) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+                    StatReadoutCell(value = value, label = label, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                readouts.forEachIndexed { index, (value, label) ->
+                    if (index > 0) {
+                        VerticalDivider(
+                            thickness = 1.dp,
+                            color = colors.outlineVariant,
+                            modifier = Modifier.fillMaxHeight()
+                        )
+                    }
+                    StatReadoutCell(value = value, label = label, modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -136,7 +140,7 @@ private fun StatReadoutCell(
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             color = colors.textLow,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
