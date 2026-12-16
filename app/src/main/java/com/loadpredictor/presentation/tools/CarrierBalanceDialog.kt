@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.tools
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -195,26 +196,31 @@ fun CarrierBalanceDialog(
         }
 
         if (uiState.history.isNotEmpty()) {
-            ToolActionRow(
-                title = "Correction history (${uiState.history.size})",
-                icon = Icons.Default.History,
-                onClick = { viewModel.toggleHistory() }
-            )
-            if (uiState.showHistory) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    uiState.history.take(30).forEach { record ->
-                        val dateText = Instant.ofEpochMilli(record.observedAt)
-                            .atZone(zoneId)
-                            .format(formatter)
-                        val label = "$dateText${if (record.undone) " · undone" else ""}"
-                        ToolValue(label, DataFormatter.formatBytes(record.remaining))
-                    }
-                    if (uiState.history.size > 30) {
-                        Text(
-                            text = "Most recent 30 shown. Full history is included in configuration backups.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textMedium
-                        )
+            Column(
+                modifier = Modifier.animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                ToolActionRow(
+                    title = "Correction history (${uiState.history.size})",
+                    icon = Icons.Default.History,
+                    onClick = { viewModel.toggleHistory() }
+                )
+                if (uiState.showHistory) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        uiState.history.take(30).forEach { record ->
+                            val dateText = Instant.ofEpochMilli(record.observedAt)
+                                .atZone(zoneId)
+                                .format(formatter)
+                            val label = "$dateText${if (record.undone) " · undone" else ""}"
+                            ToolValue(label, DataFormatter.formatBytes(record.remaining))
+                        }
+                        if (uiState.history.size > 30) {
+                            Text(
+                                text = "Most recent 30 shown. Full history is included in configuration backups.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMedium
+                            )
+                        }
                     }
                 }
             }

@@ -86,6 +86,7 @@ import com.loadpredictor.presentation.dashboard.HomeQuickActions
 import com.loadpredictor.presentation.dashboard.TactileFuelGauge
 import com.loadpredictor.presentation.history.HistoryScreen
 import com.loadpredictor.presentation.history.HistoryViewModel
+import com.loadpredictor.presentation.navigation.DestinationTransition
 import com.loadpredictor.presentation.navigation.LoadPredictorBottomBar
 import com.loadpredictor.presentation.navigation.NavDestination
 import com.loadpredictor.presentation.promo.PromoEntryHost
@@ -210,107 +211,109 @@ class MainActivity : ComponentActivity() {
                             .padding(bottomBarPadding)
                             .consumeWindowInsets(bottomBarPadding)
                     ) {
-                        when (currentDestination) {
-                            NavDestination.HOME -> {
-                                LaunchedEffect(lifecycleOwner, mainViewModel) {
-                                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                        while (isActive) {
-                                            syncCoordinator.onDestinationActive(
-                                                destination = NavDestination.HOME,
-                                                onRefreshHome = { mainViewModel.refresh() }
-                                            )
-                                            delay(60_000L)
+                        DestinationTransition(currentDestination) { destination ->
+                            when (destination) {
+                                NavDestination.HOME -> {
+                                    LaunchedEffect(lifecycleOwner, mainViewModel) {
+                                        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                            while (isActive) {
+                                                syncCoordinator.onDestinationActive(
+                                                    destination = NavDestination.HOME,
+                                                    onRefreshHome = { mainViewModel.refresh() }
+                                                )
+                                                delay(60_000L)
+                                            }
                                         }
                                     }
+                                    MainScreenContent(
+                                        uiState = uiState,
+                                        onGrantPermissionClick = {
+                                            startActivity(usageAccessHelper.createUsageAccessSettingsIntent())
+                                        },
+                                        onNavigateToPromos = {
+                                            currentDestination = NavDestination.PROMOS
+                                        },
+                                        onNavigateToHistory = {
+                                            currentDestination = NavDestination.HISTORY
+                                        },
+                                        onOpenDataTools = {
+                                            showDataTools = true
+                                        },
+                                        onAddPromo = addPromo,
+                                        onReloadPromo = { promoSheet = PROMO_SHEET_RELOAD },
+                                        onUpdateBalance = { balancePromoId = uiState.activePromo?.id },
+                                        onRetry = { mainViewModel.refresh() },
+                                        themeMode = themeMode,
+                                        onCycleThemeMode = cycleThemeMode
+                                    )
                                 }
-                                MainScreenContent(
-                                    uiState = uiState,
-                                    onGrantPermissionClick = {
-                                        startActivity(usageAccessHelper.createUsageAccessSettingsIntent())
-                                    },
-                                    onNavigateToPromos = {
-                                        currentDestination = NavDestination.PROMOS
-                                    },
-                                    onNavigateToHistory = {
-                                        currentDestination = NavDestination.HISTORY
-                                    },
-                                    onOpenDataTools = {
-                                        showDataTools = true
-                                    },
-                                    onAddPromo = addPromo,
-                                    onReloadPromo = { promoSheet = PROMO_SHEET_RELOAD },
-                                    onUpdateBalance = { balancePromoId = uiState.activePromo?.id },
-                                    onRetry = { mainViewModel.refresh() },
-                                    themeMode = themeMode,
-                                    onCycleThemeMode = cycleThemeMode
-                                )
-                            }
-                            NavDestination.PROMOS -> {
-                                val promoViewModel: PromoViewModel = viewModel(
-                                    factory = PromoViewModel.provideFactory(context)
-                                )
-                                PromoManagementScreen(
-                                    viewModel = promoViewModel,
-                                    onNavigateBack = null
-                                )
-                            }
-                            NavDestination.HISTORY -> {
-                                val historyViewModel: HistoryViewModel = viewModel(
-                                    factory = HistoryViewModel.provideFactory(context)
-                                )
-                                LaunchedEffect(lifecycleOwner, historyViewModel) {
-                                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                        while (isActive) {
-                                            syncCoordinator.onDestinationActive(
-                                                destination = NavDestination.HISTORY,
-                                                onRefreshHistory = { historyViewModel.refresh() }
-                                            )
-                                            delay(60_000L)
+                                NavDestination.PROMOS -> {
+                                    val promoViewModel: PromoViewModel = viewModel(
+                                        factory = PromoViewModel.provideFactory(context)
+                                    )
+                                    PromoManagementScreen(
+                                        viewModel = promoViewModel,
+                                        onNavigateBack = null
+                                    )
+                                }
+                                NavDestination.HISTORY -> {
+                                    val historyViewModel: HistoryViewModel = viewModel(
+                                        factory = HistoryViewModel.provideFactory(context)
+                                    )
+                                    LaunchedEffect(lifecycleOwner, historyViewModel) {
+                                        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                            while (isActive) {
+                                                syncCoordinator.onDestinationActive(
+                                                    destination = NavDestination.HISTORY,
+                                                    onRefreshHistory = { historyViewModel.refresh() }
+                                                )
+                                                delay(60_000L)
+                                            }
                                         }
                                     }
+                                    HistoryScreen(
+                                        viewModel = historyViewModel,
+                                        onAddPromo = addPromo
+                                    )
                                 }
-                                HistoryScreen(
-                                    viewModel = historyViewModel,
-                                    onAddPromo = addPromo
-                                )
-                            }
-                            NavDestination.ALERTS -> {
-                                val alertsViewModel: com.loadpredictor.presentation.alerts.AlertsViewModel = viewModel(
-                                    factory = com.loadpredictor.presentation.alerts.AlertsViewModel.provideFactory(context)
-                                )
-                                LaunchedEffect(lifecycleOwner, alertsViewModel) {
-                                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                        while (isActive) {
-                                            syncCoordinator.onDestinationActive(
-                                                destination = NavDestination.ALERTS,
-                                                onRefreshAlerts = { alertsViewModel.refreshPermissionState() }
-                                            )
-                                            delay(60_000L)
+                                NavDestination.ALERTS -> {
+                                    val alertsViewModel: com.loadpredictor.presentation.alerts.AlertsViewModel = viewModel(
+                                        factory = com.loadpredictor.presentation.alerts.AlertsViewModel.provideFactory(context)
+                                    )
+                                    LaunchedEffect(lifecycleOwner, alertsViewModel) {
+                                        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                            while (isActive) {
+                                                syncCoordinator.onDestinationActive(
+                                                    destination = NavDestination.ALERTS,
+                                                    onRefreshAlerts = { alertsViewModel.refreshPermissionState() }
+                                                )
+                                                delay(60_000L)
+                                            }
                                         }
                                     }
+                                    AlertsScreen(
+                                        viewModel = alertsViewModel
+                                    )
                                 }
-                                AlertsScreen(
-                                    viewModel = alertsViewModel
-                                )
-                            }
-                            NavDestination.WIDGETS -> {
-                                val widgetsViewModel: com.loadpredictor.presentation.widget.WidgetsViewModel = viewModel(
-                                    factory = com.loadpredictor.presentation.widget.WidgetsViewModel.provideFactory(context)
-                                )
-                                LaunchedEffect(lifecycleOwner, widgetsViewModel) {
-                                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                        while (isActive) {
-                                            syncCoordinator.onDestinationActive(
-                                                destination = NavDestination.WIDGETS,
-                                                onRefreshWidgets = { widgetsViewModel.refresh() }
-                                            )
-                                            delay(60_000L)
+                                NavDestination.WIDGETS -> {
+                                    val widgetsViewModel: com.loadpredictor.presentation.widget.WidgetsViewModel = viewModel(
+                                        factory = com.loadpredictor.presentation.widget.WidgetsViewModel.provideFactory(context)
+                                    )
+                                    LaunchedEffect(lifecycleOwner, widgetsViewModel) {
+                                        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                            while (isActive) {
+                                                syncCoordinator.onDestinationActive(
+                                                    destination = NavDestination.WIDGETS,
+                                                    onRefreshWidgets = { widgetsViewModel.refresh() }
+                                                )
+                                                delay(60_000L)
+                                            }
                                         }
                                     }
+                                    WidgetsScreen(
+                                        viewModel = widgetsViewModel
+                                    )
                                 }
-                                WidgetsScreen(
-                                    viewModel = widgetsViewModel
-                                )
                             }
                         }
                     }

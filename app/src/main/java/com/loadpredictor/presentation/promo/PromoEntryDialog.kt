@@ -1,9 +1,11 @@
 package com.loadpredictor.presentation.promo
 
+import androidx.compose.animation.animateContentSize
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -410,61 +412,66 @@ fun PromoEntryDialog(
                 )
             }
 
-            if (!isNoExpiry) {
-                OutlinedTextField(
-                    value = durationDaysStr,
-                    onValueChange = {
-                        durationDaysStr = it.filter { ch -> ch.isDigit() }
-                        exactExpiry = null
-                        validationError = null
-                    },
-                    enabled = !isSaving,
-                    label = { Text(if (isEditMode) "Days total validity" else "Days from today") },
-                    placeholder = { Text("7") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = toolFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            Column(
+                modifier = Modifier.animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!isNoExpiry) {
+                    OutlinedTextField(
+                        value = durationDaysStr,
+                        onValueChange = {
+                            durationDaysStr = it.filter { ch -> ch.isDigit() }
+                            exactExpiry = null
+                            validationError = null
+                        },
+                        enabled = !isSaving,
+                        label = { Text(if (isEditMode) "Days total validity" else "Days from today") },
+                        placeholder = { Text("7") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = toolFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                exactExpiry?.let {
-                    ToolNotice("Actual expiry: ${DateFormat.getDateTimeInstance().format(Date(it))}")
-                }
-
-                ToolSecondary(
-                    label = "Set actual expiry date and time",
-                    enabled = !isSaving,
-                    onClick = {
-                        val cal = Calendar.getInstance().apply {
-                            timeInMillis = exactExpiry ?: (System.currentTimeMillis() + 7 * 86_400_000L)
-                        }
-                        DatePickerDialog(
-                            context,
-                            { _, year, month, day ->
-                                cal.set(year, month, day)
-                                TimePickerDialog(
-                                    context,
-                                    { _, hour, minute ->
-                                        cal.set(Calendar.HOUR_OF_DAY, hour)
-                                        cal.set(Calendar.MINUTE, minute)
-                                        cal.set(Calendar.SECOND, 0)
-                                        cal.set(Calendar.MILLISECOND, 0)
-                                        exactExpiry = cal.timeInMillis
-                                        validationError = null
-                                    },
-                                    cal.get(Calendar.HOUR_OF_DAY),
-                                    cal.get(Calendar.MINUTE),
-                                    false
-                                ).show()
-                            },
-                            cal.get(Calendar.YEAR),
-                            cal.get(Calendar.MONTH),
-                            cal.get(Calendar.DAY_OF_MONTH)
-                        ).show()
+                    exactExpiry?.let {
+                        ToolNotice("Actual expiry: ${DateFormat.getDateTimeInstance().format(Date(it))}")
                     }
-                )
-            } else {
-                ToolNotice("Non-expiring / Data cap only")
+
+                    ToolSecondary(
+                        label = "Set actual expiry date and time",
+                        enabled = !isSaving,
+                        onClick = {
+                            val cal = Calendar.getInstance().apply {
+                                timeInMillis = exactExpiry ?: (System.currentTimeMillis() + 7 * 86_400_000L)
+                            }
+                            DatePickerDialog(
+                                context,
+                                { _, year, month, day ->
+                                    cal.set(year, month, day)
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute ->
+                                            cal.set(Calendar.HOUR_OF_DAY, hour)
+                                            cal.set(Calendar.MINUTE, minute)
+                                            cal.set(Calendar.SECOND, 0)
+                                            cal.set(Calendar.MILLISECOND, 0)
+                                            exactExpiry = cal.timeInMillis
+                                            validationError = null
+                                        },
+                                        cal.get(Calendar.HOUR_OF_DAY),
+                                        cal.get(Calendar.MINUTE),
+                                        false
+                                    ).show()
+                                },
+                                cal.get(Calendar.YEAR),
+                                cal.get(Calendar.MONTH),
+                                cal.get(Calendar.DAY_OF_MONTH)
+                            ).show()
+                        }
+                    )
+                } else {
+                    ToolNotice("Non-expiring / Data cap only")
+                }
             }
         }
 

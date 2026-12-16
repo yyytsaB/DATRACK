@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.tools
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -302,7 +303,10 @@ fun ToolActionRow(
 internal fun ToolHelp(title: String, text: String) {
     val colors = DatrackTheme.colors
     var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier.animateContentSize(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         TextButton(
             onClick = { expanded = !expanded },
             contentPadding = PaddingValues(vertical = 10.dp),

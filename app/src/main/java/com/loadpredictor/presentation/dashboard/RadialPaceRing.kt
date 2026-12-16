@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.dashboard
 
+import androidx.compose.animation.animateColorAsState
 import com.loadpredictor.presentation.common.CappedFontScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +66,11 @@ fun TactileFuelGauge(
         label = "TactileRadialProgress"
     )
 
-    val gaugeColor = getDataProgressColor(remainingRatio, isDarkTheme = colors.isDark)
+    val gaugeColor by animateColorAsState(
+        targetValue = getDataProgressColor(remainingRatio, isDarkTheme = colors.isDark),
+        animationSpec = tween(durationMillis = 400),
+        label = "TactileRadialColor"
+    )
     val trackColor = colors.ringTrack
     val majorTickColor = colors.textLow.copy(alpha = 0.55f)
     val minorTickColor = colors.outline.copy(alpha = 0.75f)
