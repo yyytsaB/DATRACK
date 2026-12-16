@@ -12,7 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -180,5 +182,82 @@ class MainViewModelTest {
         assertTrue(viewModel.uiState.value.forecastResult is BurnForecastResult.Success)
         assertEquals(1, viewModel.uiState.value.dailyUsageBreakdown.size)
         assertTrue(queryCount >= 2)
+    }
+
+    private val mb = 1024L * 1024L
+    private val startupPromo = Promo(
+        id = 1L,
+        name = "All Data 99",
+        totalAllowanceBytes = 6_000L * mb,
+        startTimestamp = 1000L,
+        expirationTimestamp = null,
+        simSlot = SimSlot.SIM_1,
+        isActive = true
+    )
+
+    /** Saves a checkpoint only over the reading it was computed from, as the database does. */
+    private val checkpointedRepository = object : PromoRepository by fakePromoRepository {
+        override suspend fun updateObservedSyncState(observed: Promo, burnRate: Double?, bytes: Long, at: Long): Boolean {
+            val current = activePromoFlow.value
+            if (current?.lastSyncTimestamp != observed.lastSyncTimestamp) return false
+            activePromoFlow.value = current.copy(
+                lastActiveBurnRate = burnRate, lastSyncDataUsedBytes = bytes, lastSyncTimestamp = at
+            )
+            return true
+        }
+    }
+
+    private fun viewModelFor(promos: PromoRepository, usage: UsageRepository) = MainViewModel(
+        checkUsagePermissionUseCase = CheckUsagePermissionUseCase(usage),
+        getActivePromoUseCase = GetActivePromoUseCase(promos),
+        getActiveBurnForecastUseCase = GetActiveBurnForecastUseCase(promos, usage)
+    )
+
+    @Test
+    fun `home stays loading until the first reading instead of claiming there is no promo`() = runTest {
+        activePromoFlow.value = startupPromo
+        val reading = kotlinx.coroutines.CompletableDeferred<Long>()
+        val slowUsage = object : UsageRepository by fakeUsageRepository {
+            override fun hasUsageAccess(): Boolean = true
+            override suspend fun queryMobileUsageBytes(startTime: Long, endTime: Long): Long = reading.await()
+        }
+
+        val viewModel = viewModelFor(fakePromoRepository, slowUsage)
+        advanceUntilIdle()
+
+        val loadingBeforeReading = viewModel.uiState.value.isLoading
+        // Release the reading before asserting: it holds the app-wide data gate.
+        reading.complete(500L * mb)
+        advanceUntilIdle()
+
+        assertTrue(loadingBeforeReading)
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.forecastResult is BurnForecastResult.Success)
+    }
+
+    @Test
+    fun `a refresh that lost the race to another reading never shows an error`() = runTest {
+        activePromoFlow.value = startupPromo
+        val usage = object : UsageRepository by fakeUsageRepository {
+            override fun hasUsageAccess(): Boolean = true
+            override suspend fun queryMobileUsageBytes(startTime: Long, endTime: Long): Long {
+                kotlinx.coroutines.delay(100)
+                return 500L * mb
+            }
+        }
+
+        val viewModel = viewModelFor(checkpointedRepository, usage)
+        val shown = mutableListOf<BurnForecastResult>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { shown += it.forecastResult }
+        }
+        // The screen asks for a refresh while the first reading is still being worked out.
+        testScheduler.advanceTimeBy(50)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<BurnForecastResult>(), shown.filterIsInstance<BurnForecastResult.Error>())
+        assertTrue(viewModel.uiState.value.forecastResult is BurnForecastResult.Success)
     }
 }

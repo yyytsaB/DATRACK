@@ -52,7 +52,9 @@ class MainViewModel(
         _uiState.update { current ->
             current.copy(
                 isUsagePermissionGranted = hasPermission,
-                isLoading = false
+                // With access, keep loading until a forecast arrives: the default result is
+                // "no active promo", which would flash past someone who has one.
+                isLoading = current.isLoading && hasPermission
             )
         }
     }
@@ -64,12 +66,7 @@ class MainViewModel(
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             checkPermission()
-            val promo = try {
-                getActivePromoUseCase().first()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                null
-            }
+            var promo = readActivePromo()
 
             if (promo == null) {
                 _uiState.update { current ->
@@ -82,7 +79,16 @@ class MainViewModel(
                 return@launch
             }
 
-            val forecastResult = getActiveBurnForecastUseCase.execute(promo)
+            var forecastResult = getActiveBurnForecastUseCase.execute(promo)
+            if (forecastResult is BurnForecastResult.Error) {
+                // Another reading may have been saved while this one waited its turn, which
+                // makes this promo snapshot out of date rather than the reading broken.
+                val latest = readActivePromo()
+                if (latest != null && latest != promo) {
+                    promo = latest
+                    forecastResult = getActiveBurnForecastUseCase.execute(latest)
+                }
+            }
             val dailyBreakdown = if (getDailyUsageBreakdownUseCase != null) {
                 try {
                     getDailyUsageBreakdownUseCase(promo)
@@ -117,6 +123,13 @@ class MainViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun readActivePromo() = try {
+        getActivePromoUseCase().first()
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        null
     }
 
     private fun observeActivePromo() {
