@@ -90,9 +90,8 @@ class Phase2UiSemanticsTest {
 
         composeRule.onNodeWithText("DATRACK").assertExists()
         composeRule.onNodeWithContentDescription("Settings").assertExists()
-        composeRule.onNodeWithText("850").assertExists()
-        composeRule.onNodeWithText("MB").assertExists()
-        composeRule.onNodeWithText("of 24.0 GB").assertExists()
+        composeRule.onNodeWithContentDescription("850 MB remaining of 24.0 GB", substring = true)
+            .assertExists()
     }
 
     @Test
@@ -209,9 +208,8 @@ class Phase2UiSemanticsTest {
 
         composeRule.onNodeWithText("DATRACK").assertExists()
         composeRule.onNodeWithContentDescription("Settings").assertExists()
-        composeRule.onNodeWithText("4.0").assertExists()
-        composeRule.onNodeWithText("GB").assertExists()
-        composeRule.onNodeWithText("of 24.0 GB").assertExists()
+        composeRule.onNodeWithContentDescription("4.0 GB remaining of 24.0 GB", substring = true)
+            .assertExists()
     }
 
     @Test

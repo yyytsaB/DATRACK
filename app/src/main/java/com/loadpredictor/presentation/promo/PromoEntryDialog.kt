@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +50,8 @@ import com.loadpredictor.presentation.tools.toolFieldColors
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.role
 
 enum class DataUnit(val multiplier: Long, val label: String) {
     GB(1024L * 1024L * 1024L, "GB"),
@@ -289,6 +290,7 @@ fun PromoEntryDialog(
             val activeCarrier = PromoCarrier.entries.firstOrNull { it.displayName == selectedCarrierLabel }
             if (activeCarrier != null) {
                 FlowRow(
+                    modifier = Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -311,7 +313,9 @@ fun PromoEntryDialog(
                             } else {
                                 null
                             },
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .semantics { role = Role.RadioButton }
+                                .heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colors.primaryContainer,
@@ -382,8 +386,7 @@ fun PromoEntryDialog(
                             isNoExpiry = it
                             validationError = null
                         }
-                    )
-                    .semantics { stateDescription = if (isNoExpiry) "No expiration enabled" else "Expires by date" },
+                    ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -516,7 +519,10 @@ private fun UnitChoicePair(
     onUnitSelected: (DataUnit) -> Unit
 ) {
     val colors = DatrackTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier = Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         DataUnit.entries.forEach { unit ->
             val selected = unit == selectedUnit
             FilterChip(
@@ -529,7 +535,9 @@ private fun UnitChoicePair(
                 } else {
                     null
                 },
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .semantics { role = Role.RadioButton }
+                    .heightIn(min = 48.dp),
                 border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = colors.primaryContainer,

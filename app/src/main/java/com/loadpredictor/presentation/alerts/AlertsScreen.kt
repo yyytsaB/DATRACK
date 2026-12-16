@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.loadpredictor.presentation.dashboard.BurnAlertsOptInCard
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
+import androidx.compose.ui.semantics.contentDescription
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,7 +132,13 @@ fun AlertsScreen(
                         fontWeight = FontWeight.Bold,
                         color = colors.textLow,
                         letterSpacing = 1.2.sp,
-                        modifier = Modifier.padding(bottom = 12.dp)
+                        modifier = Modifier
+                            .padding(bottom = 12.dp)
+                            // Spoken as words, not as capitals.
+                            .semantics {
+                                heading()
+                                contentDescription = "Threshold triggers"
+                            }
                     )
 
                     AlertToggleRow(
@@ -185,7 +192,7 @@ fun AlertsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Open notification settings") {
+                    .clickable(onClickLabel = "Open notification settings", role = Role.Button) {
                         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         }

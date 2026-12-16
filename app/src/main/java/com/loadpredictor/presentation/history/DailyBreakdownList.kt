@@ -28,6 +28,8 @@ import com.loadpredictor.presentation.common.UsageChartMath
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun DailyBreakdownList(
@@ -111,7 +113,8 @@ internal fun DailyBreakdownRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = "Show this day on the chart", onClick = onClick)
+            .semantics { selected = isSelected }
             .padding(vertical = 10.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

@@ -38,6 +38,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun DiaryDialog(
@@ -266,7 +267,10 @@ private fun UsageRow(
     detail: String? = null
 ) {
     val colors = DatrackTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         ToolValue(label, value)
         detail?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMedium)

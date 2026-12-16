@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -37,7 +38,10 @@ fun HistoryMetricsRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = "$averageLabel  ",
                 fontSize = 13.sp,
@@ -53,7 +57,10 @@ fun HistoryMetricsRow(
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = "Total  ",
                 fontSize = 13.sp,
@@ -70,7 +77,10 @@ fun HistoryMetricsRow(
         }
 
         if (peakDayBytes >= 1_048_576L) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "Peak  ",
                     fontSize = 13.sp,

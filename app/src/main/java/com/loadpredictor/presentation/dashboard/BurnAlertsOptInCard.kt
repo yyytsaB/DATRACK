@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.loadpredictor.presentation.theme.DatrackTheme
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Opt-in card prompting the user to grant POST_NOTIFICATIONS runtime permission on Android 13+.
@@ -105,6 +107,7 @@ fun BurnAlertsOptInCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Enable Data Burn Alerts",
+                        modifier = Modifier.semantics { heading() },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textHigh

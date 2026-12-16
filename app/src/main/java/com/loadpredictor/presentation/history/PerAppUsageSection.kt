@@ -49,6 +49,9 @@ import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 import java.util.Locale
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 
 @Composable
 fun HistoryBreakdownTabRow(
@@ -58,7 +61,7 @@ fun HistoryBreakdownTabRow(
 ) {
     val colors = DatrackTheme.colors
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         HistoryBreakdownTab.entries.forEach { tab ->
@@ -71,7 +74,10 @@ fun HistoryBreakdownTabRow(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .semantics { selected = isSelected }
+                    .semantics {
+                        selected = isSelected
+                        role = Role.Tab
+                    }
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -106,7 +112,7 @@ fun PerAppAttributionSummaryCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -124,7 +130,7 @@ fun PerAppAttributionSummaryCard(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -204,6 +210,7 @@ fun PerAppUsageRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .semantics(mergeDescendants = true) {}
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically

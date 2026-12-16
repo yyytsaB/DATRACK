@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.UsagePatternInsight
 import com.loadpredictor.presentation.theme.DatrackTheme
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun UsagePatternBanner(
@@ -39,7 +40,7 @@ fun UsagePatternBanner(
         color = colors.surfaceRecessed,
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, colors.outlineVariant),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     ) {
         Row(
             modifier = Modifier.padding(14.dp),

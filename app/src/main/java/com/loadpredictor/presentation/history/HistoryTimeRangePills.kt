@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.HistoryTimeRange
 import com.loadpredictor.presentation.theme.DatrackTheme
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun HistoryTimeRangePills(
@@ -34,7 +37,7 @@ fun HistoryTimeRangePills(
 ) {
     val colors = DatrackTheme.colors
     Row(
-        modifier = modifier,
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -52,6 +55,14 @@ fun HistoryTimeRangePills(
             ) {
                 Text(
                     text = range.label,
+                    // "7D" is spoken as letters, so say the period.
+                    modifier = Modifier.semantics {
+                        contentDescription = when (range) {
+                            HistoryTimeRange.LAST_7_DAYS -> "Last 7 days"
+                            HistoryTimeRange.LAST_30_DAYS -> "Last 30 days"
+                            HistoryTimeRange.LIFETIME -> "Lifetime"
+                        }
+                    },
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) colors.primary else colors.textMedium

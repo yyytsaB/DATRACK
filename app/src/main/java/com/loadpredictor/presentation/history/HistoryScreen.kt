@@ -48,6 +48,9 @@ import com.loadpredictor.presentation.tools.DiaryDialog
 import com.loadpredictor.presentation.tools.ToolActionRow
 import com.loadpredictor.presentation.tools.ToolNotice
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,7 +96,10 @@ fun HistoryScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = colors.primary)
+                CircularProgressIndicator(
+                    color = colors.primary,
+                    modifier = Modifier.semantics { contentDescription = "Loading history" }
+                )
             }
         } else if (uiState.activePromo == null && uiState.errorMessage == null) {
             HistoryEmptyState(
@@ -121,7 +127,13 @@ fun HistoryScreen(
                     }
                 }
                 uiState.errorMessage?.let { message ->
-                    item { Text(message, color = colors.paceCritical) }
+                    item {
+                        Text(
+                            message,
+                            color = colors.paceCritical,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
                 }
                 item {
                     val promoTitle = uiState.activePromo?.name ?: "All Mobile Data"
@@ -140,6 +152,7 @@ fun HistoryScreen(
                     ) {
                         Text(
                             text = "$promoTitle • $dateRangeStr",
+                            modifier = Modifier.semantics { heading() },
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.textHigh
@@ -195,6 +208,7 @@ fun HistoryScreen(
                         ) {
                             Text(
                                 text = "Daily Breakdown",
+                                modifier = Modifier.semantics { heading() },
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textHigh
@@ -228,7 +242,10 @@ fun HistoryScreen(
                                         .padding(vertical = 24.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    CircularProgressIndicator(color = colors.primary)
+                                    CircularProgressIndicator(
+                                        color = colors.primary,
+                                        modifier = Modifier.semantics { contentDescription = "Loading app usage" }
+                                    )
                                 }
                             }
                         }
@@ -295,6 +312,7 @@ internal fun HistoryEmptyState(onAddPromo: () -> Unit, modifier: Modifier = Modi
         )
         Text(
             text = "No history yet",
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = colors.textHigh

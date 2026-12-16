@@ -101,6 +101,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.heading
 
 private const val PROMO_SHEET_ADD = "add"
 private const val PROMO_SHEET_RELOAD = "reload"
@@ -533,6 +534,7 @@ fun LiveForecastHeroSection(
                 )
                 Text(
                     text = "Promo expired",
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.paceCritical
                 )
@@ -594,7 +596,9 @@ fun LiveForecastHeroSection(
         ) {
             // 1. Telemetry Header: Promo name & sync time on Left, SIM badge on Right
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
@@ -777,6 +781,7 @@ fun NoActivePromoCard(onConfigureClick: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "No Active Promo",
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.textHigh
@@ -830,6 +835,7 @@ fun ErrorForecastCard(message: String, onManageClick: () -> Unit, onRetry: () ->
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Forecast Unavailable",
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.paceCriticalText

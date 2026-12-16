@@ -49,6 +49,7 @@ import com.loadpredictor.presentation.common.UsageChartMath
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /**
  * The 7D range is a rolling 168 hours, so it can touch 8 calendar days. That many always fit the
@@ -163,7 +164,9 @@ fun InteractiveUsageChart(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
-                                        .clickable { onSelectBucketTimestamp(bucket.startTimestamp) }
+                                        .clickable(onClickLabel = "Show this day") {
+                                            onSelectBucketTimestamp(bucket.startTimestamp)
+                                        }
                                         .semantics {
                                             contentDescription = "${formatDayLabel(bucket.startTimestamp)}, ${DataFormatter.formatBytes(bucket.totalBytes)}"
                                             selected = isSelected
@@ -218,7 +221,9 @@ fun InteractiveUsageChart(
                                         color = if (isSelected) colors.primary else colors.textLow,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         textAlign = TextAlign.Center,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        // The bar already says the full date.
+                                        modifier = Modifier.clearAndSetSemantics {}
                                     )
                                 }
                             }

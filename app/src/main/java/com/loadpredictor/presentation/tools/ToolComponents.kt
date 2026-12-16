@@ -22,6 +22,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 
 /** Shared native presentation for secondary tool sheets. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,13 +111,17 @@ internal fun ToolSheet(
             HorizontalDivider(color = colors.outline)
             if (busy) {
                 LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Working" },
                     color = colors.primary,
                     trackColor = colors.linearTrack
                 )
             }
             if (feedback.isNotEmpty()) {
-                Box(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
                     ToolNotice(feedback, feedbackError)
                 }
             }
@@ -324,7 +334,7 @@ internal fun ToolHelp(title: String, text: String) {
 internal fun ToolValue(label: String, value: String, emphasize: Boolean = false) {
     val colors = DatrackTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top
     ) {
@@ -356,6 +366,7 @@ internal fun ToolChoices(
 ) {
     val colors = DatrackTheme.colors
     FlowRow(
+        modifier = Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -371,7 +382,10 @@ internal fun ToolChoices(
                 } else {
                     null
                 },
-                modifier = Modifier.heightIn(min = 48.dp),
+                // One of a set, not an independent checkbox.
+                modifier = Modifier
+                    .semantics { role = Role.RadioButton }
+                    .heightIn(min = 48.dp),
                 border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outline),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = colors.primaryContainer,

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.AppThemeMode
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.SpaceGroteskFontFamily
+import androidx.compose.ui.semantics.heading
 
 /**
  * Geometric D-housing + 3-bar Signal Orange fuel meter mark matching the launcher icon.
@@ -134,7 +135,8 @@ fun DatrackTopBar(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp,
-                    color = colors.textHigh
+                    color = colors.textHigh,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
         },

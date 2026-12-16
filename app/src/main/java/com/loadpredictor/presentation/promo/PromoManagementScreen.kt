@@ -68,6 +68,13 @@ import com.loadpredictor.presentation.tools.ToolPrimary
 import com.loadpredictor.presentation.tools.ToolSecondary
 import com.loadpredictor.presentation.tools.ToolSheet
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,11 +159,17 @@ fun PromoManagementScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            uiState.errorMessage?.let { message -> item { Text(message, color = colors.paceCritical) } }
+            uiState.errorMessage?.let { message -> item {
+                Text(
+                    message,
+                    color = colors.paceCritical,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            } }
 
             if (usesBothSims) item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val filters = listOf(
@@ -174,7 +187,10 @@ fun PromoManagementScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .semantics { selected = isSelected },
+                                .semantics {
+                                    selected = isSelected
+                                    role = Role.RadioButton
+                                },
                             onClick = { selectedSimFilter = slot }
                         ) {
                             Box(
@@ -202,6 +218,7 @@ fun PromoManagementScreen(
             item {
                 Text(
                     text = "Saved Promos (${filteredPromos.size})",
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textHigh
@@ -406,7 +423,10 @@ fun PromoItemCard(
                         color = if (isActive) colors.paceOnTrackText else colors.textMedium,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        // The card already says whether it is active and what a tap does.
+                        modifier = Modifier
+                            .clearAndSetSemantics {}
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -505,6 +525,10 @@ fun PromoItemCard(
 
                 Text(
                     text = "${dataPair.remainingFormatted} / ${dataPair.totalFormatted}",
+                    modifier = Modifier.semantics {
+                        contentDescription =
+                            "${dataPair.remainingFormatted} left of ${dataPair.totalFormatted}"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = JetBrainsMonoFontFamily,
                     color = colors.textMedium,

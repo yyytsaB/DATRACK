@@ -39,6 +39,9 @@ import com.loadpredictor.domain.model.SimSlot
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun DualSimTimelineCard(
@@ -78,6 +81,7 @@ fun DualSimTimelineCard(
                     )
                     Text(
                         text = "Dual-SIM Timeline",
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.textHigh
@@ -150,7 +154,7 @@ private fun SimSummaryTile(
 ) {
     val colors = DatrackTheme.colors
     Surface(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(12.dp),
         color = colors.surfaceRecessed,
         border = BorderStroke(1.dp, colors.outlineVariant)
@@ -209,7 +213,10 @@ private fun TimelineEntryRow(
         else -> "Ends ${DataFormatter.formatDate(entry.promo.expirationTimestamp, now)}"
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -248,6 +255,7 @@ private fun TimelineEntryRow(
                         modifier = Modifier
                             .size(6.dp)
                             .background(colors.primary, CircleShape)
+                            .semantics { contentDescription = "Active promo" }
                     )
                 }
             }
