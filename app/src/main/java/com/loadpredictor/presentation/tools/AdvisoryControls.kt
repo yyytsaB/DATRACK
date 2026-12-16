@@ -171,7 +171,7 @@ private fun AdvisoryDialog(
                         checkedTrackColor = colors.primary,
                         uncheckedThumbColor = colors.textMedium,
                         uncheckedTrackColor = colors.surface2,
-                        uncheckedBorderColor = colors.outline
+                        uncheckedBorderColor = colors.textLow
                     )
                 )
             }
