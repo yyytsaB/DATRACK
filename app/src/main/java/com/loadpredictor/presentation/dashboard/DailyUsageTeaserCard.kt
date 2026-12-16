@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,9 +40,9 @@ fun DailyUsageTeaserCard(
 ) {
     val colors = DatrackTheme.colors
     val dateRangeText = if (buckets.isNotEmpty()) {
-        com.loadpredictor.util.DataFormatter.formatDateRange(
-            startTimestamp = buckets.first().startTimestamp,
-            endTimestamp = buckets.last().startTimestamp
+        com.loadpredictor.util.DataFormatter.formatPeriod(
+            firstDay = buckets.first().startTimestamp,
+            lastDay = buckets.last().startTimestamp
         )
     } else {
         "Recent 14 Days"
@@ -69,10 +72,14 @@ fun DailyUsageTeaserCard(
             )
         }
 
+        val cardDescription = "Daily usage chart, $dateRangeText, " +
+            "${com.loadpredictor.util.DataFormatter.formatBytes(buckets.takeLast(14).sumOf { it.totalBytes })} total"
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onViewHistoryClick),
+                .clickable(onClickLabel = "Open usage history", role = Role.Button, onClick = onViewHistoryClick)
+                .semantics { contentDescription = cardDescription },
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface1),
             border = BorderStroke(1.dp, colors.outline)

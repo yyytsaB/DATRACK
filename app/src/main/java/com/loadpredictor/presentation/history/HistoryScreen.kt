@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +51,8 @@ import com.loadpredictor.util.DataFormatter
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddPromo: () -> Unit = {}
 ) {
     val colors = DatrackTheme.colors
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +92,13 @@ fun HistoryScreen(
             ) {
                 CircularProgressIndicator(color = colors.primary)
             }
+        } else if (uiState.activePromo == null && uiState.errorMessage == null) {
+            HistoryEmptyState(
+                onAddPromo = onAddPromo,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -106,9 +123,9 @@ fun HistoryScreen(
                 item {
                     val promoTitle = uiState.activePromo?.name ?: "All Mobile Data"
                     val dateRangeStr = if (uiState.dailyBuckets.isNotEmpty()) {
-                        DataFormatter.formatDateRange(
-                            startTimestamp = uiState.dailyBuckets.first().startTimestamp,
-                            endTimestamp = uiState.dailyBuckets.last().startTimestamp
+                        DataFormatter.formatPeriod(
+                            firstDay = uiState.dailyBuckets.first().startTimestamp,
+                            lastDay = uiState.dailyBuckets.last().startTimestamp
                         )
                     } else {
                         "Recent"
@@ -178,7 +195,7 @@ fun HistoryScreen(
                                 color = colors.textHigh
                             )
                             Text(
-                                text = "${uiState.dailyBuckets.size} days",
+                                text = "${uiState.dailyBuckets.size} ${if (uiState.dailyBuckets.size == 1) "day" else "days"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textMedium
                             )
@@ -250,6 +267,49 @@ fun HistoryScreen(
 
                 item { Spacer(modifier = Modifier.height(16.dp)) }
             }
+        }
+    }
+}
+
+/** Shown instead of an empty chart, empty tabs and "0 days" when nothing is being tracked yet. */
+@Composable
+internal fun HistoryEmptyState(onAddPromo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = DatrackTheme.colors
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.BarChart,
+            contentDescription = null,
+            tint = colors.textLow,
+            modifier = Modifier.size(40.dp)
+        )
+        Text(
+            text = "No history yet",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.textHigh
+        )
+        Text(
+            text = "Add your data promo and your daily and per-app mobile usage will appear here.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMedium,
+            textAlign = TextAlign.Center
+        )
+        Button(
+            onClick = onAddPromo,
+            modifier = Modifier.heightIn(min = 48.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary
+            )
+        ) {
+            Text("Add promo", fontWeight = FontWeight.Bold)
         }
     }
 }

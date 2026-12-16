@@ -48,6 +48,9 @@ import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.util.DataFormatter
 
+/** Seven 48 dp slots, so every day bar is a full-size touch target. */
+private const val MIN_CHART_SLOTS = 7
+
 @Composable
 fun InteractiveUsageChart(
     buckets: List<UsageBucket>,
@@ -118,7 +121,7 @@ fun InteractiveUsageChart(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .width(maxOf(300, buckets.size * 48).dp)
+                        .width((maxOf(MIN_CHART_SLOTS, buckets.size) * 48).dp)
                         .height(160.dp)
                         .padding(horizontal = 4.dp)
                 ) {
@@ -208,22 +211,24 @@ fun InteractiveUsageChart(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = colors.textLow,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Dashed line shows the average daily burn rate.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textLow
-                )
+            if (buckets.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = colors.textLow,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Dashed line shows the average daily burn rate.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textLow
+                    )
+                }
             }
         }
     }

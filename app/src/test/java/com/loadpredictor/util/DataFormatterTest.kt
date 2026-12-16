@@ -180,4 +180,12 @@ class DataFormatterTest {
         // No expiry range
         assertEquals("Aug 19 • No Expiry", DataFormatter.formatDateRange(cal2026Start.timeInMillis, null, now, timeZone))
     }
+
+    @Test
+    fun formatPeriod_singleTrackedDay_neverClaimsNoExpiry() {
+        val zone = java.util.TimeZone.getTimeZone("UTC")
+        val day = 1_797_379_200_000L // 2026-12-16
+        assertEquals("Dec 16", DataFormatter.formatPeriod(day, day, day, zone))
+        assertEquals("Dec 16 – Dec 18", DataFormatter.formatPeriod(day, day + 2 * 86_400_000L, day, zone))
+    }
 }

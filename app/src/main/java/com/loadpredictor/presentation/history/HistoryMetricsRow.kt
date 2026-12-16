@@ -67,7 +67,7 @@ fun HistoryMetricsRow(
             )
         }
 
-        if (peakDayBytes > 0) {
+        if (peakDayBytes >= 1_048_576L) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Peak  ",

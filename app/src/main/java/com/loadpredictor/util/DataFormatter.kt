@@ -187,6 +187,19 @@ object DataFormatter {
     }
 
     /**
+     * Formats a measured usage period. Unlike [formatDateRange] it carries no expiry meaning,
+     * so a single tracked day reads as that day rather than as a non-expiring promo.
+     */
+    fun formatPeriod(
+        firstDay: Long,
+        lastDay: Long,
+        now: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String =
+        if (lastDay <= firstDay) formatDate(firstDay, now, timeZone)
+        else formatDateRange(firstDay, lastDay, now, timeZone)
+
+    /**
      * Formats a day label for chart tooltips / selected day indicators:
      * - Current calendar year: "Tue, Aug 25"
      * - Other calendar year: "Tue, Aug 25, 2025"
