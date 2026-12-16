@@ -13,7 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.loadpredictor.MainActivity
 import com.loadpredictor.R
-import java.util.Locale
+import com.loadpredictor.util.DataFormatter
 
 /**
  * System notification helper registering channels and posting data burn threshold alerts.
@@ -22,9 +22,26 @@ class NotificationHelper(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "data_burn_alerts"
-        const val CHANNEL_NAME = "Data Burn & Threshold Alerts"
+        const val CHANNEL_NAME = "Data usage alerts"
         const val NOTIFICATION_ID_THRESHOLD = 1001
         const val NOTIFICATION_ID_PREMATURE = 1002
+
+        // No emoji: screen readers read them out ahead of the words that matter.
+        internal fun thresholdTitle(promoName: String, thresholdPercent: Int): String =
+            "$thresholdPercent% used: $promoName"
+
+        internal fun thresholdMessage(remainingBytes: Long): String =
+            "You have ${DataFormatter.formatBytes(remainingBytes)} left."
+
+        internal fun prematureTitle(promoName: String): String = "Burning fast: $promoName"
+
+        internal fun prematureMessage(hoursEarly: Long, remainingBytes: Long): String {
+            val early = if (hoursEarly >= 24) count(hoursEarly / 24, "day") else count(hoursEarly, "hour")
+            return "At this pace, your data runs out about $early before the promo expires. " +
+                "${DataFormatter.formatBytes(remainingBytes)} left."
+        }
+
+        private fun count(value: Long, unit: String): String = "$value $unit${if (value == 1L) "" else "s"}"
     }
 
     init {
@@ -37,7 +54,7 @@ class NotificationHelper(private val context: Context) {
             CHANNEL_NAME,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifies when prepaid mobile data reaches 50%, 80%, 90% or projects premature exhaustion."
+            description = "Alerts at 50%, 80% and 90% used, and when your data may run out early."
             enableVibration(true)
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -77,9 +94,8 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val formattedRemaining = com.loadpredictor.util.DataFormatter.formatBytes(remainingBytes)
-        val title = "⚠️ Data Alert: $thresholdPercent% Used"
-        val message = "You have consumed $thresholdPercent% of your $promoName allowance. $formattedRemaining remaining."
+        val title = thresholdTitle(promoName, thresholdPercent)
+        val message = thresholdMessage(remainingBytes)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
@@ -115,10 +131,8 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val formattedRemaining = com.loadpredictor.util.DataFormatter.formatBytes(remainingBytes)
-        val earlyText = if (hoursEarly >= 24) "${hoursEarly / 24} days" else "$hoursEarly hours"
-        val title = "🔥 Burning Fast: $promoName"
-        val message = "At your current pace, your data will run out $earlyText before promo expiration. ($formattedRemaining remaining)"
+        val title = prematureTitle(promoName)
+        val message = prematureMessage(hoursEarly, remainingBytes)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_warning)

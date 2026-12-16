@@ -208,7 +208,7 @@ private fun AdvisoryDialog(
 
         ToolSection(
             title = "Smart reload reminder",
-            description = "Remind me before my data is predicted to run out at current pace. Works for both expiring and no-expiry promos."
+            description = "Remind me before my data is predicted to run out at this pace. Works for both expiring and no-expiry promos."
         ) {
             val reloadOptions = listOf("Off", "12 hours", "24 hours", "48 hours")
             ToolChoices(

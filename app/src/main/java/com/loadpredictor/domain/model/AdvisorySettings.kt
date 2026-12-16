@@ -72,7 +72,7 @@ object AdvisoryPolicy {
                 events += AdvisoryEvent(
                     key = "reload:${promo.id}:${promo.correctionRevision}:$leadHours",
                     title = "Predicted reload reminder",
-                    message = "At your current pace, ${promo.name} is estimated to run out within $leadHours hours ($remaining remaining). Estimate based on recent mobile usage.",
+                    message = "At this pace, ${promo.name} runs out within $leadHours hours. $remaining left. This is an estimate from your recent mobile usage.",
                     notificationId = 2103
                 )
             }

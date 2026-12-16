@@ -272,9 +272,9 @@ class GetActiveBurnForecastUseCase(
         return if (promo.expirationTimestamp != null && depletionTime >= promo.expirationTimestamp) {
             "Expected to last until ${burnRateEngine.formatTimestamp(promo.expirationTimestamp, currentTime)} when ${promo.name} expires."
         } else if (promo.expirationTimestamp != null) {
-            "At current pace, ${promo.name} data will run out on ${burnRateEngine.formatTimestamp(depletionTime, currentTime)}."
+            "At this pace, ${promo.name} data runs out on ${burnRateEngine.formatTimestamp(depletionTime, currentTime)}."
         } else {
-            "At current steady pace, ${promo.name} will run out on ${burnRateEngine.formatTimestamp(depletionTime, currentTime)}."
+            "At this pace, ${promo.name} data runs out on ${burnRateEngine.formatTimestamp(depletionTime, currentTime)}."
         }
     }
 

@@ -214,11 +214,14 @@ class BurnRateEngine {
                         val diffText = if (diffHours >= 24) {
                             val days = diffHours / 24
                             val hours = diffHours % 24
-                            if (hours > 0) "$days days $hours hrs" else "$days days"
+                            val dayText = if (days == 1L) "1 day" else "$days days"
+                            if (hours > 0) "$dayText $hours hr" else dayText
+                        } else if (diffHours == 1L) {
+                            "1 hour"
                         } else {
                             "$diffHours hours"
                         }
-                        plainLanguageSummary = "At current pace, ${promo.name} data will run out on ${formatTimestamp(depletionTime, currentTime)} ($diffText before promo expires)."
+                        plainLanguageSummary = "At this pace, ${promo.name} data runs out on ${formatTimestamp(depletionTime, currentTime)} ($diffText before promo expires)."
                     }
                     index < CONSERVATIVE_THRESHOLD -> {
                         pace = BurnPace.CONSERVATIVE
@@ -234,7 +237,7 @@ class BurnRateEngine {
                 // Non-expiring promo (Smart Magic Data)
                 burnStatusIndex = null
                 pace = BurnPace.ON_TRACK
-                plainLanguageSummary = "At current steady pace, ${promo.name} will run out on ${formatTimestamp(depletionTime, currentTime)}."
+                plainLanguageSummary = "At this pace, ${promo.name} data runs out on ${formatTimestamp(depletionTime, currentTime)}."
             }
         }
 
