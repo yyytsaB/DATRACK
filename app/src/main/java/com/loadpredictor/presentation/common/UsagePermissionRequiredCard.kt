@@ -1,5 +1,11 @@
 package com.loadpredictor.presentation.common
 
+import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,50 +61,70 @@ fun UsagePermissionRequiredCard(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = colors.paceCriticalContainer,
-                border = BorderStroke(1.dp, colors.paceCritical.copy(alpha = 0.45f))
+                color = colors.primaryContainer,
+                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.45f))
             ) {
                 Box(
                     modifier = Modifier.size(72.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.WarningAmber,
-                        contentDescription = "Warning",
-                        tint = colors.paceCritical,
+                        imageVector = Icons.Outlined.DataUsage,
+                        contentDescription = null,
+                        tint = colors.primary,
                         modifier = Modifier.size(34.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Usage Access needed",
+                text = "Allow usage access",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textHigh,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "DATRACK reads your network usage from Android's Usage Access — no personal data leaves your phone. This is the only way it can track your burn rate.",
+                text = "DATRACK needs Android's Usage Access to count the mobile data your phone " +
+                    "uses. Nothing leaves your phone.",
                 fontSize = 14.sp,
                 color = colors.textMedium,
                 textAlign = TextAlign.Center,
-                lineHeight = 22.sp,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                lineHeight = 22.sp
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = colors.surface1,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SetupStep(1, "Tap Grant Access.")
+                    SetupStep(2, "Turn on \"Permit usage access\". If Android shows a list, pick DATRACK first.")
+                    SetupStep(3, "Press Back to return here.")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = onGrantPermissionClick,
@@ -122,11 +148,37 @@ fun UsagePermissionRequiredCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "We can't read messages, calls, or app content.",
+                text = "It can't read messages, calls or app content.",
                 fontSize = 12.sp,
                 color = colors.textLow,
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun SetupStep(number: Int, text: String) {
+    val colors = DatrackTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "$number",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFontFamily,
+            color = colors.primary
+        )
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = colors.textHigh,
+            modifier = Modifier.weight(1f)
+        )
     }
 }

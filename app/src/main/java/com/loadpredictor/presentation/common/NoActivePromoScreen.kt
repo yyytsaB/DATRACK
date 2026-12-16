@@ -1,5 +1,10 @@
 package com.loadpredictor.presentation.common
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,11 +61,13 @@ fun NoActivePromoScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
+                modifier = Modifier.clearAndSetSemantics {},
                 shape = RoundedCornerShape(16.dp),
                 color = colors.surface1,
                 border = BorderStroke(1.dp, colors.outline)
@@ -104,13 +111,15 @@ fun NoActivePromoScreen(
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textHigh,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Set up your data promo to start tracking how long it will last.",
+                text = "Set up your data promo to see how long it will last. " +
+                    "Pick a preset or type your allowance.",
                 fontSize = 14.sp,
                 color = colors.textMedium,
                 textAlign = TextAlign.Center,
