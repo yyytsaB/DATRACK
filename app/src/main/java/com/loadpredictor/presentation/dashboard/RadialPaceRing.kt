@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.dashboard
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -158,9 +160,13 @@ fun TactileFuelGauge(
                 }
             }
 
+            val gaugeDescription = "${heroDisplay.primaryValue} ${heroDisplay.unitLabel} remaining " +
+                "${heroDisplay.totalLabel}, $percentText"
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 32.dp)
+                modifier = Modifier
+                    .semantics(mergeDescendants = true) { contentDescription = gaugeDescription }
+                    .padding(horizontal = 32.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.Bottom,

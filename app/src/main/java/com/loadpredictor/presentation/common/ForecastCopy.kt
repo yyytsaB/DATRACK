@@ -47,5 +47,19 @@ object ForecastCopy {
             else -> "Reading ${minutes / 1440} days old"
         }
     }
+    /** One vocabulary for the in-app pace badge and the home-screen widgets. */
+    fun paceLabel(pace: BurnPace, noExpiry: Boolean): String = when (pace) {
+        BurnPace.BURNING_FAST -> "Burning fast"
+        BurnPace.ON_TRACK -> if (noExpiry) "Steady" else "On track"
+        BurnPace.CONSERVATIVE -> if (noExpiry) "Light pace" else "Under pace"
+        BurnPace.EXPIRED -> "Expired"
+        BurnPace.DEPLETED -> "Depleted"
+        BurnPace.INSUFFICIENT_DATA -> "Calibrating"
+    }
+
+    /** When the data stops being usable: the projected run-out, unless the promo expires first. */
+    fun usableUntil(depletion: Long?, expiry: Long?): Long? =
+        if (depletion == null || expiry == null) depletion else minOf(depletion, expiry)
+
     fun date(at: Long): String = SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(at))
 }

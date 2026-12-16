@@ -1,5 +1,7 @@
 package com.loadpredictor
 
+import androidx.compose.ui.semantics.semantics
+import com.loadpredictor.presentation.common.ForecastNarrative
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -243,7 +245,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 HistoryScreen(
-                                    viewModel = historyViewModel
+                                    viewModel = historyViewModel,
+                                    onAddPromo = { currentDestination = NavDestination.PROMOS }
                                 )
                             }
                             NavDestination.ALERTS -> {
@@ -478,8 +481,12 @@ fun LiveForecastHeroSection(
         totalAllowanceBytes = forecast.promo.totalAllowanceBytes
     )
     val simSlotTitle = if (forecast.promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
-    val depletionHighlight = formatDepletionHeadline(forecast)
-    val promoExpiryHeadline = formatPromoExpiryHeadline(forecast)
+    val now = System.currentTimeMillis()
+    val narrative = ForecastNarrative.from(forecast, now)
+    val expiryLine = forecast.promo.expirationTimestamp
+        ?.takeUnless { forecast.promo.isNoExpiry }
+        ?.let { "Expires ${DataFormatter.formatDate(it, now)}" }
+        ?: "No expiry · data cap only"
 
     val paceHighlightColor = when (forecast.pace) {
         BurnPace.BURNING_FAST -> colors.paceWarning
@@ -559,33 +566,44 @@ fun LiveForecastHeroSection(
 
             HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
 
-            // 3. Projection Headline & Pace Pill
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 3. Projection: what happens, by when, and what the estimate rests on
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = narrative.lead,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PaceBadge(pace = forecast.pace, isNoExpiry = forecast.promo.isNoExpiry)
+                }
                 Text(
-                    text = "At current pace, you'll run out",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textMedium
-                )
-                Text(
-                    text = depletionHighlight,
+                    text = narrative.headline,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = paceHighlightColor
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = promoExpiryHeadline,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = colors.textLow,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    PaceBadge(pace = forecast.pace, isNoExpiry = forecast.promo.isNoExpiry)
+                narrative.detail?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.textHigh)
                 }
+                narrative.basis?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.textMedium)
+                }
+                Text(
+                    text = expiryLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.textLow
+                )
             }
         }
     }
@@ -594,42 +612,23 @@ fun LiveForecastHeroSection(
 @Composable
 fun PaceBadge(pace: BurnPace, isNoExpiry: Boolean = false) {
     val colors = DatrackTheme.colors
-    val (bgColor, dotColor, textColor, label) = when (pace) {
-        BurnPace.BURNING_FAST -> Quadruple(
-            colors.paceWarningContainer,
-            colors.paceWarning,
-            colors.paceWarningText,
-            if (isNoExpiry) "Burning Fast" else "Cutting It Close"
-        )
-        BurnPace.ON_TRACK -> Quadruple(
-            colors.paceOnTrackContainer,
-            colors.paceOnTrack,
-            colors.paceOnTrackText,
-            if (isNoExpiry) "Steady Pace" else "Safe Pace"
-        )
-        BurnPace.CONSERVATIVE -> Quadruple(
+    val (bgColor, dotColor, textColor) = when (pace) {
+        BurnPace.BURNING_FAST -> Triple(colors.paceWarningContainer, colors.paceWarning, colors.paceWarningText)
+        BurnPace.ON_TRACK -> Triple(colors.paceOnTrackContainer, colors.paceOnTrack, colors.paceOnTrackText)
+        BurnPace.CONSERVATIVE -> Triple(
             colors.paceConservativeContainer,
             colors.paceConservative,
-            colors.paceConservativeText,
-            if (isNoExpiry) "Light Pace" else "Conservative"
+            colors.paceConservativeText
         )
-        BurnPace.EXPIRED -> Quadruple(
+        BurnPace.EXPIRED, BurnPace.DEPLETED -> Triple(
             colors.paceCriticalContainer,
             colors.paceCritical,
-            colors.paceCriticalText,
-            "Promo expired"
+            colors.paceCriticalText
         )
-        BurnPace.DEPLETED -> Quadruple(
-            colors.paceCriticalContainer,
-            colors.paceCritical,
-            colors.paceCriticalText,
-            "Data Depleted"
-        )
-        BurnPace.INSUFFICIENT_DATA -> Quadruple(
+        BurnPace.INSUFFICIENT_DATA -> Triple(
             colors.paceCalibratingContainer,
             colors.paceCalibrating,
-            colors.paceCalibratingText,
-            "Calibrating"
+            colors.paceCalibratingText
         )
     }
 
@@ -648,43 +647,13 @@ fun PaceBadge(pace: BurnPace, isNoExpiry: Boolean = false) {
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = label,
+                text = ForecastCopy.paceLabel(pace, isNoExpiry),
                 color = textColor,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
             )
         }
-    }
-}
-
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
-private fun formatDepletionHeadline(forecast: BurnForecast): String {
-    val now = System.currentTimeMillis()
-    val est = forecast.estimatedDepletionTimestamp
-    return when {
-        forecast.pace == BurnPace.EXPIRED -> "Promo expired"
-        forecast.pace == BurnPace.DEPLETED -> "Data already depleted"
-        forecast.pace == BurnPace.INSUFFICIENT_DATA -> "Calculating burn pace..."
-        est == null -> "Will last until promo ends"
-        est <= now -> "Depleting very soon"
-        else -> DataFormatter.formatDepletionDateTime(est, now)
-    }
-}
-
-private fun formatPromoExpiryHeadline(forecast: BurnForecast): String {
-    val promo = forecast.promo
-    val now = System.currentTimeMillis()
-    return if (promo.isExpired(now)) {
-        "Promo validity has ended"
-    } else if (promo.isNoExpiry || promo.expirationTimestamp == null) {
-        "No expiration • Data cap only"
-    } else {
-        val expDateStr = DataFormatter.formatDate(promo.expirationTimestamp, now)
-        val daysLeft = ((promo.expirationTimestamp - now).coerceAtLeast(0L) / (1000 * 60 * 60 * 24)).toInt()
-        val daysText = if (daysLeft == 0) "< 1 day" else "$daysLeft ${if (daysLeft == 1) "day" else "days"}"
-        "Ends $expDateStr • $daysText left"
     }
 }
 

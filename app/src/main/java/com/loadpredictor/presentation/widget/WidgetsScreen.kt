@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.widget
 
+import com.loadpredictor.presentation.common.ForecastCopy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -418,7 +419,7 @@ private fun MiniWidgetPreviewCard(
     val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme = isDark)
     val ratio = ratioFor(forecast)
     val simShort = if (forecast.promo.simSlot == SimSlot.SIM_1) "S1" else "S2"
-    val daysPart = runwayDaysShort(forecast.estimatedDepletionTimestamp) ?: previewPaceShort(forecast.pace, forecast.promo.isNoExpiry)
+    val daysPart = runwayDaysShort(usableUntil(forecast)) ?: ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
     val gaugeBitmap = remember(ratio, forecast.pace, isDark) {
         renderSegmentedFuelBarBitmap(ratio, forecast.pace, segments = 12, widthPx = 220, heightPx = 14, isDarkTheme = isDark)
             .asImageBitmap()
@@ -486,7 +487,7 @@ private fun FullCardPreviewCard(
     val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme = isDark)
     val ratio = ratioFor(forecast)
     val simLabel = if (forecast.promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
-    val paceLabel = previewPaceShort(forecast.pace, forecast.promo.isNoExpiry)
+    val paceLabel = ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
     val dailyBurnBytes = if (forecast.burnRateBytesPerHour > 0.0) {
         kotlin.math.round(forecast.burnRateBytesPerHour * 24.0).toLong()
     } else {
@@ -505,7 +506,7 @@ private fun FullCardPreviewCard(
             val est = forecast.estimatedDepletionTimestamp
             val exp = forecast.promo.expirationTimestamp
             when {
-                est != null -> "Runs out ${DataFormatter.formatDate(est)}"
+                est != null && (exp == null || est < exp) -> "Runs out ${DataFormatter.formatDate(est)}"
                 exp != null -> "Lasts to ${DataFormatter.formatDate(exp)}"
                 else -> "No expiry"
             }
@@ -636,15 +637,6 @@ private fun ratioFor(forecast: BurnForecast): Float =
         0f
     }
 
-private fun previewPaceShort(pace: BurnPace, isNoExpiry: Boolean): String = when (pace) {
-    BurnPace.BURNING_FAST -> "Burning Fast"
-    BurnPace.ON_TRACK -> if (isNoExpiry) "Steady" else "On Track"
-    BurnPace.CONSERVATIVE -> if (isNoExpiry) "Light Pace" else "Under Pace"
-    BurnPace.EXPIRED -> "Expired"
-    BurnPace.DEPLETED -> "Depleted"
-    BurnPace.INSUFFICIENT_DATA -> "Calibrating"
-}
-
 private fun runwayDaysShort(depletion: Long?, now: Long = System.currentTimeMillis()): String? {
     depletion ?: return null
     val days = ((depletion - now).coerceAtLeast(0L) / 86_400_000L).toInt()
@@ -656,13 +648,16 @@ private fun runwayDaysShort(depletion: Long?, now: Long = System.currentTimeMill
 }
 
 private fun previewStripStatus(forecast: BurnForecast): String {
-    val label = previewPaceShort(forecast.pace, forecast.promo.isNoExpiry)
+    val label = ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
     val runway = when (forecast.pace) {
         BurnPace.EXPIRED, BurnPace.DEPLETED, BurnPace.INSUFFICIENT_DATA -> null
-        else -> runwayDaysShort(forecast.estimatedDepletionTimestamp)
+        else -> runwayDaysShort(usableUntil(forecast))
     }
     return if (runway != null) "$label · $runway" else label
 }
+
+private fun usableUntil(forecast: BurnForecast): Long? =
+    ForecastCopy.usableUntil(forecast.estimatedDepletionTimestamp, forecast.promo.expirationTimestamp)
 
 private fun createSampleDemoForecast(): BurnForecast {
     val sampleTotal = 8L * 1024L * 1024L * 1024L
@@ -684,7 +679,7 @@ private fun createSampleDemoForecast(): BurnForecast {
         estimatedDepletionTimestamp = System.currentTimeMillis() + (86400000L * 4),
         burnStatusIndex = 0.92,
         pace = BurnPace.ON_TRACK,
-        plainLanguageSummary = "On Track · 4d left",
+        plainLanguageSummary = "On track · 4d left",
         isDepleted = false,
         timeRemainingMillis = 86400000L * 5
     )

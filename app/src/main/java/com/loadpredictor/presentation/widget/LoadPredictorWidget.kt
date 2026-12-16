@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.widget
 
+import com.loadpredictor.presentation.common.ForecastCopy
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -329,7 +330,7 @@ private fun SuccessCard4x2Layout(
     val paceColorProvider = ColorProvider(getPaceAccentColor(state.pace, isDarkTheme))
     val simLabel = if (state.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
     val heroText = if (state.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted
-    val paceLabel = widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+    val paceLabel = ForecastCopy.paceLabel(state.pace, state.isNoExpiry)
     val burnText = if (state.pace == BurnPace.INSUFFICIENT_DATA || state.dailyBurnRateBytes <= 0L) {
         "Calibrating burn"
     } else {
@@ -567,15 +568,6 @@ private fun remainingRatioFor(state: WidgetState.Success): Float =
         0f
     }
 
-private fun widgetPaceBadgeLabel(pace: BurnPace, isNoExpiry: Boolean): String = when (pace) {
-    BurnPace.BURNING_FAST -> "Burning Fast"
-    BurnPace.ON_TRACK -> if (isNoExpiry) "Steady" else "On Track"
-    BurnPace.CONSERVATIVE -> if (isNoExpiry) "Light Pace" else "Under Pace"
-    BurnPace.EXPIRED -> "Expired"
-    BurnPace.DEPLETED -> "Depleted"
-    BurnPace.INSUFFICIENT_DATA -> "Calibrating"
-}
-
 private fun widgetRunwayDaysShort(depletion: Long?, now: Long = System.currentTimeMillis()): String? {
     depletion ?: return null
     val days = ((depletion - now).coerceAtLeast(0L) / 86_400_000L).toInt()
@@ -586,6 +578,9 @@ private fun widgetRunwayDaysShort(depletion: Long?, now: Long = System.currentTi
     }
 }
 
+private fun usableUntil(state: WidgetState.Success): Long? =
+    ForecastCopy.usableUntil(state.estimatedDepletionTimestamp, state.expirationTimestamp)
+
 private fun widgetShortStatus(state: WidgetState.Success): String {
     val simShort = if (state.simSlot == SimSlot.SIM_1) "S1" else "S2"
     val now = System.currentTimeMillis()
@@ -593,18 +588,18 @@ private fun widgetShortStatus(state: WidgetState.Success): String {
         BurnPace.EXPIRED -> "Expired"
         BurnPace.DEPLETED -> "Depleted"
         BurnPace.INSUFFICIENT_DATA -> "Calibrating"
-        else -> widgetRunwayDaysShort(state.estimatedDepletionTimestamp, now)
-            ?: widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+        else -> widgetRunwayDaysShort(usableUntil(state), now)
+            ?: ForecastCopy.paceLabel(state.pace, state.isNoExpiry)
     }
     return "$simShort · $tail"
 }
 
 private fun widgetStripStatus(state: WidgetState.Success): String {
-    val label = widgetPaceBadgeLabel(state.pace, state.isNoExpiry)
+    val label = ForecastCopy.paceLabel(state.pace, state.isNoExpiry)
     val now = System.currentTimeMillis()
     val runway = when (state.pace) {
         BurnPace.EXPIRED, BurnPace.DEPLETED, BurnPace.INSUFFICIENT_DATA -> null
-        else -> widgetRunwayDaysShort(state.estimatedDepletionTimestamp, now)
+        else -> widgetRunwayDaysShort(usableUntil(state), now)
     }
     return if (runway != null) "$label · $runway" else label
 }
@@ -615,8 +610,10 @@ private fun widgetCardProjection(state: WidgetState.Success, now: Long = System.
     BurnPace.INSUFFICIENT_DATA -> "Estimating..."
     else -> {
         val depletion = state.estimatedDepletionTimestamp
+        val expiry = state.expirationTimestamp
         when {
-            depletion != null -> "Runs out ${DataFormatter.formatDate(depletion, now)}"
+            depletion != null && (expiry == null || depletion < expiry) ->
+                "Runs out ${DataFormatter.formatDate(depletion, now)}"
             state.expirationTimestamp != null -> "Lasts to ${DataFormatter.formatDate(state.expirationTimestamp, now)}"
             else -> "No expiry"
         }
