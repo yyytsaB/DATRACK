@@ -1,7 +1,5 @@
 package com.loadpredictor.presentation.widget
 
-import androidx.compose.ui.semantics.heading
-import com.loadpredictor.presentation.common.ForecastCopy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +57,7 @@ import com.loadpredictor.domain.model.BurnForecast
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
+import com.loadpredictor.presentation.common.ForecastCopy
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.presentation.theme.TactileDarkColors

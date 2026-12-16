@@ -1,10 +1,5 @@
 package com.loadpredictor
 
-import kotlinx.coroutines.flow.first
-import com.loadpredictor.presentation.dashboard.HomeQuickActions
-import com.loadpredictor.presentation.promo.PromoEntryHost
-import androidx.compose.ui.semantics.semantics
-import com.loadpredictor.presentation.common.ForecastNarrative
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -59,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -81,15 +77,18 @@ import com.loadpredictor.presentation.MainViewModel
 import com.loadpredictor.presentation.alerts.AlertsScreen
 import com.loadpredictor.presentation.common.DatrackTopBar
 import com.loadpredictor.presentation.common.ForecastCopy
+import com.loadpredictor.presentation.common.ForecastNarrative
 import com.loadpredictor.presentation.common.UsagePermissionRequiredCard
 import com.loadpredictor.presentation.dashboard.DailyUsageTeaserCard
 import com.loadpredictor.presentation.dashboard.DashboardStatChips
 import com.loadpredictor.presentation.dashboard.HeroBalanceDisplay
+import com.loadpredictor.presentation.dashboard.HomeQuickActions
 import com.loadpredictor.presentation.dashboard.TactileFuelGauge
 import com.loadpredictor.presentation.history.HistoryScreen
 import com.loadpredictor.presentation.history.HistoryViewModel
 import com.loadpredictor.presentation.navigation.LoadPredictorBottomBar
 import com.loadpredictor.presentation.navigation.NavDestination
+import com.loadpredictor.presentation.promo.PromoEntryHost
 import com.loadpredictor.presentation.promo.PromoManagementScreen
 import com.loadpredictor.presentation.promo.PromoViewModel
 import com.loadpredictor.presentation.theme.DatrackTheme
@@ -99,6 +98,7 @@ import com.loadpredictor.presentation.widget.WidgetsScreen
 import com.loadpredictor.util.DataFormatter
 import com.loadpredictor.worker.WorkManagerScheduler
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 

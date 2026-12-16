@@ -1,6 +1,5 @@
 package com.loadpredictor.presentation.widget
 
-import com.loadpredictor.presentation.common.ForecastCopy
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -58,6 +57,7 @@ import com.loadpredictor.data.stats.NetworkStatsDataSource
 import com.loadpredictor.data.stats.UsageAccessHelper
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.SimSlot
+import com.loadpredictor.presentation.common.ForecastCopy
 import com.loadpredictor.presentation.theme.LoadPredictorGlanceColorScheme
 import com.loadpredictor.presentation.theme.TactileDarkColors
 import com.loadpredictor.presentation.theme.TactileLightColors
