@@ -56,7 +56,7 @@ fun UsagePatternBanner(
             ) {
                 Icon(
                     imageVector = Icons.Default.DateRange,
-                    contentDescription = "Usage Pattern",
+                    contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.size(18.dp)
                 )

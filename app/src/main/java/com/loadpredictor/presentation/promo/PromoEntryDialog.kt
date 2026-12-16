@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.promo
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +65,7 @@ fun PromoEntryDialog(
     promoToEdit: Promo? = null,
     saveError: String? = null,
     isSaving: Boolean = false,
+    reloadOf: Promo? = null,
     onSavePromo: (
         id: Long,
         name: String,
@@ -79,17 +82,19 @@ fun PromoEntryDialog(
     val context = LocalContext.current
     var exactExpiry by rememberSaveable { mutableStateOf(promoToEdit?.expirationTimestamp) }
     val isEditMode = promoToEdit != null
+    // Editing changes a saved promo; reloading copies its shape into a new one that starts now.
+    val source = promoToEdit ?: reloadOf
     val defaultPreset = PromoPresets.DEFAULT_PRESET
 
-    val matchingPreset = remember(promoToEdit) {
-        promoToEdit?.let { promo ->
+    val matchingPreset = remember(source) {
+        source?.let { promo ->
             PromoPresets.ALL_PRESETS.firstOrNull { it.title.equals(promo.name, ignoreCase = true) }
         }
     }
 
-    val initialAllowancePair = remember(promoToEdit) {
-        if (promoToEdit != null) {
-            val gb = promoToEdit.totalAllowanceBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
+    val initialAllowancePair = remember(source) {
+        if (source != null) {
+            val gb = source.totalAllowanceBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
             if (gb >= 1.0) {
                 val str = if (gb == gb.toLong().toDouble()) {
                     gb.toLong().toString()
@@ -98,7 +103,7 @@ fun PromoEntryDialog(
                 }
                 Pair(str, DataUnit.GB)
             } else {
-                val mb = promoToEdit.totalAllowanceBytes / (1024 * 1024)
+                val mb = source.totalAllowanceBytes / (1024 * 1024)
                 Pair(mb.toString(), DataUnit.MB)
             }
         } else {
@@ -107,8 +112,10 @@ fun PromoEntryDialog(
         }
     }
 
-    val initialDurationDays = remember(promoToEdit) {
-        if (promoToEdit?.expirationTimestamp != null) {
+    val initialDurationDays = remember(source) {
+        if (reloadOf != null) {
+            reloadDurationDays(reloadOf)?.toString().orEmpty()
+        } else if (promoToEdit?.expirationTimestamp != null) {
             val days = maxOf(1L, (promoToEdit.expirationTimestamp - promoToEdit.startTimestamp) / (24L * 3_600_000L))
             days.toString()
         } else {
@@ -118,7 +125,7 @@ fun PromoEntryDialog(
 
     var selectedCarrierLabel by rememberSaveable {
         mutableStateOf(
-            if (isEditMode) {
+            if (source != null) {
                 matchingPreset?.carrier?.displayName ?: CUSTOM_PRESET_LABEL
             } else {
                 defaultPreset.carrier.displayName
@@ -126,10 +133,10 @@ fun PromoEntryDialog(
         )
     }
     var selectedPresetTitle by rememberSaveable {
-        mutableStateOf<String?>(if (isEditMode) matchingPreset?.title else defaultPreset.title)
+        mutableStateOf<String?>(if (source != null) matchingPreset?.title else defaultPreset.title)
     }
     var promoName by rememberSaveable {
-        mutableStateOf(promoToEdit?.name ?: defaultPreset.title)
+        mutableStateOf(source?.name ?: defaultPreset.title)
     }
     var allowanceValueStr by rememberSaveable { mutableStateOf(initialAllowancePair.first) }
     var selectedUnit by rememberSaveable { mutableStateOf(initialAllowancePair.second) }
@@ -143,10 +150,10 @@ fun PromoEntryDialog(
     }
     var usedUnit by rememberSaveable { mutableStateOf(DataUnit.MB) }
     var isNoExpiry by rememberSaveable {
-        mutableStateOf(promoToEdit?.isNoExpiry ?: (defaultPreset.durationDays == null))
+        mutableStateOf(source?.isNoExpiry ?: (defaultPreset.durationDays == null))
     }
     var durationDaysStr by rememberSaveable { mutableStateOf(initialDurationDays) }
-    var selectedSimSlot by rememberSaveable { mutableStateOf(promoToEdit?.simSlot ?: SimSlot.SIM_1) }
+    var selectedSimSlot by rememberSaveable { mutableStateOf(source?.simSlot ?: SimSlot.SIM_1) }
     var setAsActive by rememberSaveable { mutableStateOf(promoToEdit?.isActive ?: true) }
     var validationError by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -165,7 +172,11 @@ fun PromoEntryDialog(
     }
 
     ToolSheet(
-        title = if (isEditMode) "Edit Promo" else "Add Promo",
+        title = when {
+            isEditMode -> "Edit Promo"
+            reloadOf != null -> "Reload promo"
+            else -> "Add Promo"
+        },
         busy = isSaving,
         canDismiss = !isSaving,
         onDismiss = onDismissRequest,
@@ -243,6 +254,10 @@ fun PromoEntryDialog(
                 text = "Changing tracking start or already-used bytes clears the carrier baseline. Its history remains marked undone. Renaming keeps the baseline.",
                 error = false
             )
+        }
+
+        if (reloadOf != null) {
+            ToolNotice("Starts a new tracking window now. ${reloadOf.name} stays in your saved promos.")
         }
 
         ToolSection(
@@ -354,6 +369,15 @@ fun PromoEntryDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .toggleable(
+                        value = isNoExpiry,
+                        enabled = !isSaving,
+                        role = Role.Switch,
+                        onValueChange = {
+                            isNoExpiry = it
+                            validationError = null
+                        }
+                    )
                     .semantics { stateDescription = if (isNoExpiry) "No expiration enabled" else "Expires by date" },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -367,10 +391,7 @@ fun PromoEntryDialog(
                 Switch(
                     checked = isNoExpiry,
                     enabled = !isSaving,
-                    onCheckedChange = {
-                        isNoExpiry = it
-                        validationError = null
-                    },
+                    onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colors.onPrimary,
                         checkedTrackColor = colors.primary,
@@ -439,7 +460,10 @@ fun PromoEntryDialog(
             }
         }
 
-        ToolSection(title = "Already used (optional)") {
+        ToolSection(
+            title = "Already used (optional)",
+            description = "Only if you started this promo before adding it here."
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -452,8 +476,8 @@ fun PromoEntryDialog(
                         validationError = null
                     },
                     enabled = !isSaving,
-                    label = { Text("Used before tracking") },
-                    placeholder = { Text("0 — for mid-cycle setup") },
+                    label = { Text("Amount used") },
+                    placeholder = { Text("0") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = toolFieldColors(),

@@ -1,5 +1,10 @@
 package com.loadpredictor.presentation.tools
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +51,7 @@ fun CarrierBalanceDialog(
         viewModel.loadForPromo(promo.id)
     }
 
+    val amountFocus = remember { FocusRequester() }
     val formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a")
     val zoneId = ZoneId.systemDefault()
 
@@ -116,9 +122,16 @@ fun CarrierBalanceDialog(
                     label = { Text("Remaining data") },
                     suffix = { Text(uiState.unit) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.compare(promo.id) }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(amountFocus)
                 )
+                LaunchedEffect(Unit) { amountFocus.requestFocus() }
                 ToolChoices(
                     options = listOf("MB", "GB"),
                     selected = uiState.unit,

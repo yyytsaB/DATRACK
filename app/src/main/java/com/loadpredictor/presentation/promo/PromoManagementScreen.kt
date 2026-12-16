@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.promo
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,10 +81,13 @@ fun PromoManagementScreen(
     var pendingDelete by remember { mutableStateOf<Promo?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var promoToEdit by remember { mutableStateOf<Promo?>(null) }
+    var promoToReload by remember { mutableStateOf<Promo?>(null) }
     var selectedSimFilter by remember { mutableStateOf<SimSlot?>(null) }
 
-    val filteredPromos = remember(uiState.promos, selectedSimFilter) {
-        if (selectedSimFilter == null) {
+    // The SIM filter is only offered when it can separate something.
+    val usesBothSims = uiState.promos.map { it.simSlot }.distinct().size > 1
+    val filteredPromos = remember(uiState.promos, selectedSimFilter, usesBothSims) {
+        if (selectedSimFilter == null || !usesBothSims) {
             uiState.promos
         } else {
             uiState.promos.filter { it.simSlot == selectedSimFilter }
@@ -148,7 +152,7 @@ fun PromoManagementScreen(
         ) {
             uiState.errorMessage?.let { message -> item { Text(message, color = colors.paceCritical) } }
 
-            item {
+            if (usesBothSims) item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -183,44 +187,6 @@ fun PromoManagementScreen(
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            item {
-                Surface(
-                    color = colors.surfaceRecessed,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(
-                                    color = colors.surface1,
-                                    shape = RoundedCornerShape(8.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Presets reflect illustrative open-access allowances across Smart, Globe, DITO, TM, and GOMO. App-restricted bonus pools are excluded.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textMedium,
-                            lineHeight = 18.sp
-                        )
                     }
                 }
             }
@@ -262,10 +228,13 @@ fun PromoManagementScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Tap the + button below to add your active mobile data promo.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textMedium
+                                text = "Add your data promo to see how long it will last.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textMedium,
+                                textAlign = TextAlign.Center
                             )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            ToolPrimary(label = "Add promo", onClick = { showAddDialog = true })
                         }
                     }
                 }
@@ -279,7 +248,8 @@ fun PromoManagementScreen(
                         onSelectActive = { viewModel.selectActivePromo(promo.id) },
                         onEdit = { promoToEdit = promo },
                         onDelete = { pendingDelete = promo },
-                        onCarrierCheck = { carrierPromo = promo }
+                        onCarrierCheck = { carrierPromo = promo },
+                        onReload = { promoToReload = promo }
                     )
                 }
             }
@@ -319,31 +289,15 @@ fun PromoManagementScreen(
             ) {}
         }
 
-        if (showAddDialog || promoToEdit != null) {
-            PromoEntryDialog(
+        if (showAddDialog || promoToEdit != null || promoToReload != null) {
+            PromoEntryHost(
+                viewModel = viewModel,
                 promoToEdit = promoToEdit,
-                saveError = uiState.errorMessage,
-                isSaving = uiState.isSaving,
-                onDismissRequest = {
+                reloadOf = promoToReload,
+                onClose = {
                     showAddDialog = false
                     promoToEdit = null
-                },
-                onSavePromo = { id, name, allowanceBytes, startTimestamp, expirationTimestamp, initialUsageOffsetBytes, simSlot, isActive, existingPromo ->
-                    viewModel.savePromo(
-                        id = id,
-                        name = name,
-                        allowanceBytes = allowanceBytes,
-                        startTimestamp = startTimestamp,
-                        expirationTimestamp = expirationTimestamp,
-                        initialUsageOffsetBytes = initialUsageOffsetBytes,
-                        simSlot = simSlot,
-                        isActive = isActive,
-                        existingPromo = existingPromo,
-                        onSuccess = {
-                            showAddDialog = false
-                            promoToEdit = null
-                        }
-                    )
+                    promoToReload = null
                 }
             )
         }
@@ -358,7 +312,8 @@ fun PromoItemCard(
     onSelectActive: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onCarrierCheck: () -> Unit = {}
+    onCarrierCheck: () -> Unit = {},
+    onReload: () -> Unit = {}
 ) {
     val colors = DatrackTheme.colors
     val dateSubtitle = if (promo.isExpired(System.currentTimeMillis())) {
@@ -386,7 +341,10 @@ fun PromoItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { stateDescription = if (isActive) "Active promo" else "Inactive promo" }
-            .clickable(onClick = onSelectActive),
+            .clickable(
+                onClickLabel = if (isActive) "Keep as active promo" else "Set as active promo",
+                onClick = onSelectActive
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) colors.surface2 else colors.surface1
@@ -471,7 +429,7 @@ fun PromoItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Promo",
+                            contentDescription = "Edit ${promo.name}",
                             tint = colors.primary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -483,7 +441,7 @@ fun PromoItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Promo",
+                            contentDescription = "Delete ${promo.name}",
                             tint = colors.paceCritical,
                             modifier = Modifier.size(20.dp)
                         )
@@ -506,6 +464,14 @@ fun PromoItemCard(
                         color = colors.textMedium
                     )
                 }
+            }
+
+            if (isActive || promo.isExpired(System.currentTimeMillis())) {
+                ToolActionRow(
+                    title = "Reload this promo",
+                    icon = Icons.Default.Autorenew,
+                    onClick = onReload
+                )
             }
 
             Row(

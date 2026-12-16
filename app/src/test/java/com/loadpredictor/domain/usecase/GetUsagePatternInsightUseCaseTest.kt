@@ -241,4 +241,20 @@ class GetUsagePatternInsightUseCaseTest {
         assertEquals(PatternType.BALANCED, pattern.patternType)
         assertEquals("Your data usage is evenly balanced across weekdays and weekends (~105 MB/day)", pattern.summary)
     }
+
+    @Test
+    fun `days with no measurable traffic are not reported as a balanced habit`() {
+        val useCase = GetUsagePatternInsightUseCase()
+        val buckets = listOf(17, 18, 19, 22, 23).map {
+            UsageBucket(getUtcTimestamp(2026, 8, it), getUtcTimestamp(2026, 8, it + 1), 2048L, 0L)
+        }
+
+        val result = useCase(
+            dailyBuckets = buckets,
+            currentTime = getUtcTimestamp(2026, 8, 25),
+            timeZone = timeZone
+        )
+
+        assertTrue(result is UsagePatternInsight.InsufficientData)
+    }
 }

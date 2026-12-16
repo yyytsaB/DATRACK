@@ -30,6 +30,7 @@ class GetUsagePatternInsightUseCase(
         const val MIN_COMPLETED_WEEKDAYS = 3
         const val MIN_COMPLETED_WEEKENDS = 2
         const val HEAVY_PATTERN_THRESHOLD = 1.25
+        const val MIN_MEANINGFUL_DAILY_BYTES = 1024L * 1024L
     }
 
     operator fun invoke(
@@ -77,6 +78,11 @@ class GetUsagePatternInsightUseCase(
         // 4. Calculate daily averages
         val weekdayAvgBytes = (weekdayBuckets.map { it.totalBytes }.average()).toLong()
         val weekendAvgBytes = (weekendBuckets.map { it.totalBytes }.average()).toLong()
+
+        // Days with next to no traffic say nothing about a habit.
+        if (maxOf(weekdayAvgBytes, weekendAvgBytes) < MIN_MEANINGFUL_DAILY_BYTES) {
+            return UsagePatternInsight.InsufficientData
+        }
 
         // 5. Determine pattern ratio and classification
         val patternType: PatternType

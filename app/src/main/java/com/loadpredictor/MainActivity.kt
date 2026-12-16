@@ -1,5 +1,8 @@
 package com.loadpredictor
 
+import kotlinx.coroutines.flow.first
+import com.loadpredictor.presentation.dashboard.HomeQuickActions
+import com.loadpredictor.presentation.promo.PromoEntryHost
 import androidx.compose.ui.semantics.semantics
 import com.loadpredictor.presentation.common.ForecastNarrative
 import android.graphics.Color as AndroidColor
@@ -98,6 +101,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+private const val PROMO_SHEET_ADD = "add"
+private const val PROMO_SHEET_RELOAD = "reload"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -155,6 +161,19 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(com.loadpredictor.domain.sync.DataOperationGate.isRecoveryRequired)
                 }
                 var currentDestination by rememberSaveable { mutableStateOf(NavDestination.HOME) }
+                var promoSheet by rememberSaveable { mutableStateOf<String?>(null) }
+                var balancePromoId by rememberSaveable { mutableStateOf<Long?>(null) }
+                val appScope = rememberCoroutineScope()
+                // First run goes straight to the form; with promos already saved, pick one instead.
+                val addPromo: () -> Unit = {
+                    appScope.launch {
+                        if (context.appContainer().promoRepository.getAllPromos().first().isEmpty()) {
+                            promoSheet = PROMO_SHEET_ADD
+                        } else {
+                            currentDestination = NavDestination.PROMOS
+                        }
+                    }
+                }
 
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val syncCoordinator = remember(context) {
@@ -216,6 +235,10 @@ class MainActivity : ComponentActivity() {
                                     onOpenDataTools = {
                                         showDataTools = true
                                     },
+                                    onAddPromo = addPromo,
+                                    onReloadPromo = { promoSheet = PROMO_SHEET_RELOAD },
+                                    onUpdateBalance = { balancePromoId = uiState.activePromo?.id },
+                                    onRetry = { mainViewModel.refresh() },
                                     themeMode = themeMode,
                                     onCycleThemeMode = cycleThemeMode
                                 )
@@ -246,7 +269,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 HistoryScreen(
                                     viewModel = historyViewModel,
-                                    onAddPromo = { currentDestination = NavDestination.PROMOS }
+                                    onAddPromo = addPromo
                                 )
                             }
                             NavDestination.ALERTS -> {
@@ -290,6 +313,30 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                promoSheet?.let { request ->
+                    val reloadOf = uiState.activePromo.takeIf { request == PROMO_SHEET_RELOAD }
+                    if (request == PROMO_SHEET_ADD || reloadOf != null) {
+                        PromoEntryHost(
+                            viewModel = viewModel(factory = PromoViewModel.provideFactory(context)),
+                            reloadOf = reloadOf,
+                            onClose = { promoSheet = null },
+                            onSaved = {
+                                currentDestination = NavDestination.HOME
+                                mainViewModel.refresh()
+                            }
+                        )
+                    }
+                }
+                uiState.activePromo?.takeIf { it.id == balancePromoId }?.let { promo ->
+                    com.loadpredictor.presentation.tools.CarrierBalanceDialog(
+                        promo = promo,
+                        onChanged = {
+                            WorkManagerScheduler.enqueueImmediateSync(context, "carrier_correction")
+                            mainViewModel.refresh()
+                        },
+                        onDismiss = { balancePromoId = null }
+                    )
+                }
                 if (showDataTools) {
                     com.loadpredictor.presentation.tools.DataToolsDialog(
                         themeMode = themeMode,
@@ -324,7 +371,11 @@ fun MainScreenContent(
     modifier: Modifier = Modifier,
     onOpenDataTools: () -> Unit = {},
     themeMode: AppThemeMode? = null,
-    onCycleThemeMode: (() -> Unit)? = null
+    onCycleThemeMode: (() -> Unit)? = null,
+    onAddPromo: () -> Unit = onNavigateToPromos,
+    onReloadPromo: () -> Unit = {},
+    onUpdateBalance: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     val colors = DatrackTheme.colors
     when {
@@ -347,7 +398,7 @@ fun MainScreenContent(
         }
         uiState.forecastResult is BurnForecastResult.NoActivePromo -> {
             com.loadpredictor.presentation.common.NoActivePromoScreen(
-                onConfigureClick = onNavigateToPromos,
+                onConfigureClick = onAddPromo,
                 onOpenDataTools = onOpenDataTools,
                 themeMode = themeMode,
                 onCycleThemeMode = onCycleThemeMode,
@@ -362,7 +413,11 @@ fun MainScreenContent(
                 onOpenDataTools = onOpenDataTools,
                 themeMode = themeMode,
                 onCycleThemeMode = onCycleThemeMode,
-                modifier = modifier
+                modifier = modifier,
+                onAddPromo = onAddPromo,
+                onReloadPromo = onReloadPromo,
+                onUpdateBalance = onUpdateBalance,
+                onRetry = onRetry
             )
         }
     }
@@ -376,7 +431,11 @@ fun DashboardView(
     modifier: Modifier = Modifier,
     onOpenDataTools: () -> Unit = {},
     themeMode: AppThemeMode? = null,
-    onCycleThemeMode: (() -> Unit)? = null
+    onCycleThemeMode: (() -> Unit)? = null,
+    onAddPromo: () -> Unit = onNavigateToPromos,
+    onReloadPromo: () -> Unit = {},
+    onUpdateBalance: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     val colors = DatrackTheme.colors
     Column(
@@ -398,7 +457,7 @@ fun DashboardView(
         ) {
             when (val forecastResult = uiState.forecastResult) {
                 is BurnForecastResult.NoActivePromo -> {
-                    NoActivePromoCard(onConfigureClick = onNavigateToPromos)
+                    NoActivePromoCard(onConfigureClick = onAddPromo)
                 }
                 is BurnForecastResult.Success -> {
                     val dailyAvgBytes = if (forecastResult.forecast.burnRateBytesPerHour > 0.0) {
@@ -406,16 +465,25 @@ fun DashboardView(
                     } else {
                         0L
                     }
-                    LiveForecastHeroSection(forecast = forecastResult.forecast)
+                    LiveForecastHeroSection(
+                        forecast = forecastResult.forecast,
+                        onReloadPromo = onReloadPromo
+                    )
                     DashboardStatChips(
                         forecast = forecastResult.forecast,
                         dailyAvgBytes = dailyAvgBytes
                     )
-                    com.loadpredictor.presentation.tools.AdvisoryControls(forecastResult.forecast.promo)
+                    if (forecastResult.forecast.pace != BurnPace.EXPIRED) {
+                        HomeQuickActions(
+                            onUpdateBalance = onUpdateBalance,
+                            onReloadPromo = onReloadPromo
+                        )
+                    }
                     DailyUsageTeaserCard(
                         buckets = uiState.dailyUsageBreakdown,
                         onViewHistoryClick = onNavigateToHistory
                     )
+                    com.loadpredictor.presentation.tools.AdvisoryControls(forecastResult.forecast.promo)
                 }
                 is BurnForecastResult.PermissionRequired -> Unit
                 is BurnForecastResult.Error -> {
@@ -429,7 +497,8 @@ fun DashboardView(
                     }
                     ErrorForecastCard(
                         message = forecastResult.message,
-                        onManageClick = onNavigateToPromos
+                        onManageClick = onNavigateToPromos,
+                        onRetry = onRetry
                     )
                 }
             }
@@ -441,7 +510,8 @@ fun DashboardView(
 
 @Composable
 fun LiveForecastHeroSection(
-    forecast: BurnForecast
+    forecast: BurnForecast,
+    onReloadPromo: () -> Unit = {}
 ) {
     val colors = DatrackTheme.colors
     if (forecast.pace == BurnPace.EXPIRED) {
@@ -470,6 +540,19 @@ fun LiveForecastHeroSection(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textHigh
                 )
+                Button(
+                    onClick = onReloadPromo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
+                    )
+                ) {
+                    Text("Reload this promo", fontWeight = FontWeight.Bold)
+                }
             }
         }
         return
@@ -723,7 +806,7 @@ fun NoActivePromoCard(onConfigureClick: () -> Unit) {
 }
 
 @Composable
-fun ErrorForecastCard(message: String, onManageClick: () -> Unit) {
+fun ErrorForecastCard(message: String, onManageClick: () -> Unit, onRetry: () -> Unit = {}) {
     val colors = DatrackTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -757,6 +840,18 @@ fun ErrorForecastCard(message: String, onManageClick: () -> Unit) {
                 color = colors.paceCriticalText
             )
             Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
+                )
+            ) {
+                Text("Try again")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onManageClick,
                 modifier = Modifier.heightIn(min = 48.dp),
