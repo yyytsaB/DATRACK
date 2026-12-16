@@ -1,12 +1,21 @@
 package com.loadpredictor.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loadpredictor.MainScreenContent
 import com.loadpredictor.domain.model.BurnForecast
@@ -21,11 +31,14 @@ import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
+import com.loadpredictor.domain.model.UsageBucket
 import com.loadpredictor.presentation.alerts.AlertToggleRow
 import com.loadpredictor.presentation.dashboard.HomeQuickActions
 import com.loadpredictor.presentation.history.HistoryEmptyState
+import com.loadpredictor.presentation.history.InteractiveUsageChart
 import com.loadpredictor.presentation.promo.PromoEntryDialog
 import com.loadpredictor.presentation.theme.LoadPredictorTheme
+import com.loadpredictor.util.DataFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -165,6 +178,52 @@ class Phase4UxSemanticsTest {
         composeRule.onNodeWithText("No history yet").assertExists()
         composeRule.onNodeWithText("Add promo").performClick()
         composeRule.runOnIdle { assertEquals(1, added) }
+    }
+
+    private fun days(count: Int) = List(count) { index ->
+        val start = 1_790_000_000_000L + index * day
+        UsageBucket(start, start + day, (index + 1) * 1024L * 1024L, 0L)
+    }
+
+    private fun dayNode(bucket: UsageBucket) = composeRule.onNodeWithContentDescription(
+        DataFormatter.formatDayLabel(bucket.startTimestamp), substring = true
+    )
+
+    /** The width left for the chart on a 360 dp phone, inside the History screen's padding. */
+    private fun showChart(buckets: () -> List<UsageBucket>) {
+        composeRule.setContent {
+            LoadPredictorTheme {
+                Box(Modifier.width(320.dp)) {
+                    InteractiveUsageChart(
+                        buckets = buckets(),
+                        selectedBucketTimestamp = null,
+                        onSelectBucketTimestamp = {}
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun usageChart_fitsTheWholeSevenDayRangeOnANarrowPhone() {
+        val week = days(8) // 168 hours usually start part-way through an eighth day.
+        showChart { week }
+
+        week.forEach { dayNode(it).assertIsDisplayed().assertWidthIsAtLeast(35.dp) }
+        assertTrue(dayNode(week.first()).getUnclippedBoundsInRoot().left >= 0.dp)
+        assertTrue(dayNode(week.last()).getUnclippedBoundsInRoot().right <= 320.dp)
+    }
+
+    @Test
+    fun usageChart_opensAtTheNewestDay_alsoAfterThePeriodChanges() {
+        val month = days(30)
+        var shown by mutableStateOf(month.takeLast(8))
+        showChart { shown }
+
+        composeRule.runOnIdle { shown = month }
+
+        dayNode(month.last()).assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+        dayNode(month.first()).assertIsNotDisplayed()
     }
 
     @Test
