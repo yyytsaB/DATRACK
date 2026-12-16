@@ -1,6 +1,7 @@
 package com.loadpredictor.presentation.widget
 
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.SimSlot
 import io.mockk.every
@@ -36,11 +37,27 @@ class WidgetStatePreferencesTest {
         every { prefs[WidgetStatePreferences.KEY_STATE_TYPE] } returns WidgetStatePreferences.TYPE_ERROR
         every { prefs[WidgetStatePreferences.KEY_ERROR_MESSAGE] } returns "Network stats unavailable"
         every { prefs[WidgetStatePreferences.KEY_LAST_UPDATED] } returns 123L
+        every { prefs[WidgetStatePreferences.KEY_TOTAL_ALLOWANCE_BYTES] } returns null
 
         val result = WidgetStatePreferences.readState(prefs)
         assertTrue(result is WidgetState.Error)
         assertEquals("Network stats unavailable", (result as WidgetState.Error).message)
         assertEquals(123L, result.lastSuccessfulAt)
+    }
+
+    @Test
+    fun readState_keepsTheLastReadingThroughAFailure() {
+        val prefs = mutablePreferencesOf(
+            WidgetStatePreferences.KEY_STATE_TYPE to WidgetStatePreferences.TYPE_ERROR,
+            WidgetStatePreferences.KEY_LAST_UPDATED to 123L,
+            WidgetStatePreferences.KEY_REMAINING_BYTES to 500L,
+            WidgetStatePreferences.KEY_TOTAL_ALLOWANCE_BYTES to 1000L
+        )
+
+        val result = WidgetStatePreferences.readState(prefs) as WidgetState.Error
+
+        assertEquals(500L, result.lastReading?.remainingBytes)
+        assertEquals(123L, result.lastReading?.lastUpdatedMillis)
     }
 
     @Test

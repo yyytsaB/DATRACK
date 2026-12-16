@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,26 +45,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadpredictor.domain.model.BurnForecast
+import com.loadpredictor.domain.model.BurnForecastResult
 import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
-import com.loadpredictor.presentation.common.ForecastCopy
 import com.loadpredictor.presentation.theme.DatrackTheme
 import com.loadpredictor.presentation.theme.JetBrainsMonoFontFamily
 import com.loadpredictor.presentation.theme.TactileDarkColors
 import com.loadpredictor.presentation.theme.TactileLightColors
-import com.loadpredictor.presentation.theme.getPaceAccentColor
-import com.loadpredictor.util.DataFormatter
 import kotlinx.coroutines.launch
 
 /**
@@ -140,6 +145,7 @@ internal fun WidgetsScreenContent(
                 ) {
                     Text(
                         text = "Home Screen Widgets",
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.textHigh
@@ -151,7 +157,7 @@ internal fun WidgetsScreenContent(
                         lineHeight = 18.sp
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(true to "Dark preview", false to "Light preview").forEach { (isDarkChoice, label) ->
@@ -164,7 +170,10 @@ internal fun WidgetsScreenContent(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
-                                    .semantics { selected = isSelected }
+                                    .semantics {
+                                        selected = isSelected
+                                        role = Role.RadioButton
+                                    }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxSize(),
@@ -213,6 +222,11 @@ internal fun WidgetsScreenContent(
             }
 
             val displayForecast = uiState.activeForecast ?: createSampleDemoForecast()
+            val now = System.currentTimeMillis()
+            // Built by the same mapping the widgets use, so the preview cannot say something else.
+            val preview = WidgetSyncHelper.fromForecastResult(
+                BurnForecastResult.Success(displayForecast), now
+            ) as WidgetState.Success
 
             fun dispatchPin(type: DatrackWidgetType, label: String) {
                 val dispatched = onPinWidget(type)
@@ -231,7 +245,7 @@ internal fun WidgetsScreenContent(
                 pinLabel = "Pin 4×1 Strip",
                 onPin = { dispatchPin(DatrackWidgetType.WIDE_4X1, "4×1 Strip") }
             ) {
-                WideStripPreviewCard(forecast = displayForecast, isDark = previewDark)
+                WideStripPreviewCard(state = preview, now = now, isDark = previewDark)
             }
 
             // 2. 2x1 MINI PILL
@@ -242,7 +256,8 @@ internal fun WidgetsScreenContent(
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     MiniWidgetPreviewCard(
-                        forecast = displayForecast,
+                        state = preview,
+                        now = now,
                         isDark = previewDark,
                         modifier = Modifier.weight(0.62f)
                     )
@@ -256,7 +271,7 @@ internal fun WidgetsScreenContent(
                 pinLabel = "Pin 4×2 Card",
                 onPin = { dispatchPin(DatrackWidgetType.CARD_4X2, "4×2 Card") }
             ) {
-                FullCardPreviewCard(forecast = displayForecast, isDark = previewDark)
+                FullCardPreviewCard(state = preview, now = now, isDark = previewDark)
             }
 
             // Launcher Instructions Footer
@@ -306,6 +321,7 @@ private fun WidgetGallerySection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = eyebrow,
+            modifier = Modifier.semantics { heading() },
             fontFamily = JetBrainsMonoFontFamily,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -335,331 +351,209 @@ private fun WidgetGallerySection(
     }
 }
 
-@Composable
-private fun WideStripPreviewCard(
-    forecast: BurnForecast,
-    isDark: Boolean
-) {
-    val palette = if (isDark) TactileDarkColors else TactileLightColors
-    val dataPair = DataFormatter.formatDataPair(forecast.dataRemainingBytes, forecast.promo.totalAllowanceBytes)
-    val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme = isDark)
-    val ratio = ratioFor(forecast)
-    val statusText = previewStripStatus(forecast)
-    val gaugeBitmap = remember(ratio, forecast.pace, isDark) {
-        renderSegmentedFuelBarBitmap(ratio, forecast.pace, segments = 24, widthPx = 480, heightPx = 20, isDarkTheme = isDark)
-            .asImageBitmap()
-    }
+/** A preview is a picture of a widget, so TalkBack reads it as one sentence. */
+private fun Modifier.describedAs(description: String) =
+    clearAndSetSemantics { contentDescription = description }
 
+private fun previewDescription(size: String, state: WidgetState.Success, vararg extra: String) =
+    (listOf("Preview of the $size widget", "${WidgetCopy.balance(state)} ${WidgetCopy.total(state)}") + extra)
+        .joinToString(", ")
+
+@Composable
+private fun rememberGauge(state: WidgetState.Success, segments: Int, width: Int, height: Int, isDark: Boolean): ImageBitmap {
+    val ratio = WidgetCopy.remainingFraction(state)
+    return remember(ratio, isDark) {
+        renderSegmentedFuelBarBitmap(ratio, segments, width, height, isDark).asImageBitmap()
+    }
+}
+
+@Composable
+private fun PreviewSurface(isDark: Boolean, description: String, modifier: Modifier, content: @Composable () -> Unit) {
+    val palette = if (isDark) TactileDarkColors else TactileLightColors
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().describedAs(description),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surface1),
         border = BorderStroke(1.dp, palette.outline)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (forecast.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = palette.textHigh,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "of ${dataPair.totalFormatted}",
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = palette.textMedium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = statusText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = paceColor,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = palette.textMedium,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Image(
-                bitmap = gaugeBitmap,
+            Column(modifier = Modifier.weight(1f)) { content() }
+            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.Default.Refresh,
                 contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
+                tint = palette.textMedium,
+                modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun PreviewGauge(bitmap: ImageBitmap, height: Int) {
+    Image(
+        bitmap = bitmap,
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier.fillMaxWidth().height(height.dp)
+    )
+}
+
+@Composable
+private fun PreviewStamp(state: WidgetState.Success, isDark: Boolean) {
+    val palette = if (isDark) TactileDarkColors else TactileLightColors
+    Text(
+        text = WidgetCopy.checked(state.lastUpdatedMillis).firstOrNull().orEmpty(),
+        fontSize = 10.sp,
+        color = palette.textMedium
+    )
+}
+
+@Composable
+private fun WideStripPreviewCard(state: WidgetState.Success, now: Long, isDark: Boolean) {
+    val palette = if (isDark) TactileDarkColors else TactileLightColors
+    val status = WidgetCopy.status(state, now).first()
+    PreviewSurface(isDark, previewDescription("4×1 strip", state, status), Modifier) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = WidgetCopy.balance(state),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = palette.textHigh
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = WidgetCopy.total(state),
+                fontSize = 11.sp,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = palette.textMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = status,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = paceTextOn(state.pace, isDark),
+                textAlign = TextAlign.End
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        PreviewGauge(rememberGauge(state, 24, 480, 20, isDark), 8)
+        Spacer(modifier = Modifier.height(3.dp))
+        PreviewStamp(state, isDark)
     }
 }
 
 @Composable
 private fun MiniWidgetPreviewCard(
-    forecast: BurnForecast,
+    state: WidgetState.Success,
+    now: Long,
     isDark: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = if (isDark) TactileDarkColors else TactileLightColors
-    val dataPair = DataFormatter.formatDataPair(forecast.dataRemainingBytes, forecast.promo.totalAllowanceBytes)
-    val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme = isDark)
-    val ratio = ratioFor(forecast)
-    val simShort = if (forecast.promo.simSlot == SimSlot.SIM_1) "S1" else "S2"
-    val daysPart = runwayDaysShort(usableUntil(forecast)) ?: ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
-    val gaugeBitmap = remember(ratio, forecast.pace, isDark) {
-        renderSegmentedFuelBarBitmap(ratio, forecast.pace, segments = 12, widthPx = 220, heightPx = 14, isDarkTheme = isDark)
-            .asImageBitmap()
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = palette.surface1),
-        border = BorderStroke(1.dp, palette.outline)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (forecast.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = palette.textHigh,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = palette.textMedium,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(1.dp))
-            Text(
-                text = "$simShort · $daysPart",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = paceColor,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Image(
-                bitmap = gaugeBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-            )
-        }
+    val status = WidgetCopy.status(state, now).let { it.getOrElse(1) { _ -> it.first() } }
+    PreviewSurface(isDark, previewDescription("2×1 mini", state, status), modifier) {
+        Text(
+            text = WidgetCopy.balance(state),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFontFamily,
+            color = palette.textHigh
+        )
+        Text(
+            text = status,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = paceTextOn(state.pace, isDark)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        PreviewGauge(rememberGauge(state, 12, 220, 14, isDark), 6)
+        Spacer(modifier = Modifier.height(3.dp))
+        PreviewStamp(state, isDark)
     }
 }
 
 @Composable
-private fun FullCardPreviewCard(
-    forecast: BurnForecast,
-    isDark: Boolean
-) {
+private fun FullCardPreviewCard(state: WidgetState.Success, now: Long, isDark: Boolean) {
     val palette = if (isDark) TactileDarkColors else TactileLightColors
-    val dataPair = DataFormatter.formatDataPair(forecast.dataRemainingBytes, forecast.promo.totalAllowanceBytes)
-    val paceColor = getPaceAccentColor(forecast.pace, isDarkTheme = isDark)
-    val ratio = ratioFor(forecast)
-    val simLabel = if (forecast.promo.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
-    val paceLabel = ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
-    val dailyBurnBytes = if (forecast.burnRateBytesPerHour > 0.0) {
-        kotlin.math.round(forecast.burnRateBytesPerHour * 24.0).toLong()
-    } else {
-        0L
-    }
-    val burnText = if (forecast.pace == BurnPace.INSUFFICIENT_DATA || dailyBurnBytes <= 0L) {
-        "Calibrating burn"
-    } else {
-        "${DataFormatter.formatBytes(dailyBurnBytes)}/day"
-    }
-    val horizonText = when (forecast.pace) {
-        BurnPace.EXPIRED -> "Validity ended"
-        BurnPace.DEPLETED -> "No data left"
-        BurnPace.INSUFFICIENT_DATA -> "Estimating..."
-        else -> {
-            val est = forecast.estimatedDepletionTimestamp
-            val exp = forecast.promo.expirationTimestamp
-            when {
-                est != null && (exp == null || est < exp) -> "Runs out ${DataFormatter.formatDate(est)}"
-                exp != null -> "Lasts to ${DataFormatter.formatDate(exp)}"
-                else -> "No expiry"
-            }
-        }
-    }
-    val gaugeBitmap = remember(ratio, forecast.pace, isDark) {
-        renderSegmentedFuelBarBitmap(ratio, forecast.pace, segments = 24, widthPx = 480, heightPx = 22, isDarkTheme = isDark)
-            .asImageBitmap()
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = palette.surface1),
-        border = BorderStroke(1.dp, palette.outline)
+    val sim = if (state.simSlot == SimSlot.SIM_1) "SIM 1" else "SIM 2"
+    val pace = WidgetCopy.paceLabel(state)
+    val rate = WidgetCopy.dailyRate(state).orEmpty()
+    val outlook = WidgetCopy.outlook(state, now).first()
+    PreviewSurface(
+        isDark,
+        previewDescription("4×2 card", state, pace, "${state.promoName}, $sim", outlook),
+        Modifier
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "DATRACK",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.primary,
-                    maxLines = 1
-                )
-                Text(
-                    text = " · ${forecast.promo.name} · $simLabel",
-                    fontSize = 11.sp,
-                    color = palette.textMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = palette.textMedium,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        text = if (forecast.pace == BurnPace.EXPIRED) "Expired" else dataPair.remainingFormatted,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = palette.textHigh,
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "of ${dataPair.totalFormatted}",
-                        fontSize = 11.sp,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = palette.textMedium,
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                }
-                Text(
-                    text = paceLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = paceColor,
-                    maxLines = 1
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Image(
-                bitmap = gaugeBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(11.dp)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "DATRACK",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.primary
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = burnText,
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = palette.textMedium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = horizonText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = paceColor,
-                    maxLines = 1
-                )
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "${state.promoName} · $sim",
+                fontSize = 11.sp,
+                color = palette.textMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = WidgetCopy.balance(state),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = palette.textHigh,
+                modifier = Modifier.alignByBaseline()
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = WidgetCopy.total(state),
+                fontSize = 11.sp,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = palette.textMedium,
+                modifier = Modifier.weight(1f).alignByBaseline()
+            )
+            Text(
+                text = pace,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = paceTextOn(state.pace, isDark)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        PreviewGauge(rememberGauge(state, 24, 480, 22, isDark), 10)
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = rate,
+                fontSize = 11.sp,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = palette.textMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = outlook,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = paceTextOn(state.pace, isDark)
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        PreviewStamp(state, isDark)
     }
 }
-
-private fun ratioFor(forecast: BurnForecast): Float =
-    if (forecast.promo.totalAllowanceBytes > 0L) {
-        (forecast.dataRemainingBytes.toFloat() / forecast.promo.totalAllowanceBytes.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-
-private fun runwayDaysShort(depletion: Long?, now: Long = System.currentTimeMillis()): String? {
-    depletion ?: return null
-    val days = ((depletion - now).coerceAtLeast(0L) / 86_400_000L).toInt()
-    return when {
-        days >= 60 -> ">60d"
-        days >= 1 -> "${days}d left"
-        else -> "<1d left"
-    }
-}
-
-private fun previewStripStatus(forecast: BurnForecast): String {
-    val label = ForecastCopy.paceLabel(forecast.pace, forecast.promo.isNoExpiry)
-    val runway = when (forecast.pace) {
-        BurnPace.EXPIRED, BurnPace.DEPLETED, BurnPace.INSUFFICIENT_DATA -> null
-        else -> runwayDaysShort(usableUntil(forecast))
-    }
-    return if (runway != null) "$label · $runway" else label
-}
-
-private fun usableUntil(forecast: BurnForecast): Long? =
-    ForecastCopy.usableUntil(forecast.estimatedDepletionTimestamp, forecast.promo.expirationTimestamp)
 
 private fun createSampleDemoForecast(): BurnForecast {
     val sampleTotal = 8L * 1024L * 1024L * 1024L

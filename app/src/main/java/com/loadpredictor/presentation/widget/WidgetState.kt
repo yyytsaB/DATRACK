@@ -38,5 +38,10 @@ sealed interface WidgetState {
     /**
      * Displayed when an unexpected forecasting or background error occurs.
      */
-    data class Error(val message: String, val lastSuccessfulAt: Long = 0L) : WidgetState
+    data class Error(
+        val message: String,
+        val lastSuccessfulAt: Long = 0L,
+        /** The last good reading, still worth showing as long as it is marked as old. */
+        val lastReading: Success? = null
+    ) : WidgetState
 }

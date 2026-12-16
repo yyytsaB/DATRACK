@@ -39,6 +39,11 @@ class WidgetGlanceInteractionTest {
             val failure = WidgetStatePreferences.readState(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)) as WidgetState.Error
             assertEquals("Reading failed", failure.message)
             assertEquals(now, failure.lastSuccessfulAt)
+            assertNull("A deleted promo's balance must not come back", failure.lastReading)
+            WidgetStatePreferences.saveState(context, id, success)
+            WidgetStatePreferences.saveState(context, id, WidgetState.Error("Reading failed"))
+            val stale = WidgetStatePreferences.readState(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)) as WidgetState.Error
+            assertEquals(success, stale.lastReading)
             RefreshWidgetCallback().onAction(context, id, actionParametersOf())
             assertTrue(WorkManager.getInstance(context).getWorkInfosForUniqueWork("usage_sync_immediate").get().isNotEmpty())
         } finally {

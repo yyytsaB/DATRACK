@@ -34,34 +34,44 @@ object WidgetStatePreferences {
 
     fun readState(preferences: Preferences): WidgetState {
         return when (preferences[KEY_STATE_TYPE]) {
-            TYPE_SUCCESS -> {
-                val rawDepletionTime = preferences[KEY_ESTIMATED_DEPLETION_TIMESTAMP]
-                val estimatedDepletionTimestamp = if (rawDepletionTime != null && rawDepletionTime > 0L) rawDepletionTime else null
-                val rawExpirationTime = preferences[KEY_EXPIRATION_TIMESTAMP]
-                val expirationTimestamp = if (rawExpirationTime != null && rawExpirationTime > 0L) rawExpirationTime else null
-                WidgetState.Success(
-                    promoName = preferences[KEY_PROMO_NAME] ?: "Active Promo",
-                    simSlot = if (preferences[KEY_SIM_SLOT] == "SIM_2") SimSlot.SIM_2 else SimSlot.SIM_1,
-                    remainingBytes = preferences[KEY_REMAINING_BYTES] ?: 0L,
-                    totalAllowanceBytes = preferences[KEY_TOTAL_ALLOWANCE_BYTES] ?: 0L,
-                    pace = try {
-                        BurnPace.valueOf(preferences[KEY_PACE] ?: BurnPace.INSUFFICIENT_DATA.name)
-                    } catch (e: Exception) {
-                        BurnPace.INSUFFICIENT_DATA
-                    },
-                    plainLanguageSummary = preferences[KEY_SUMMARY] ?: "",
-                    isNoExpiry = preferences[KEY_IS_NO_EXPIRY] ?: true,
-                    lastUpdatedMillis = preferences[KEY_LAST_UPDATED] ?: 0L,
-                    estimatedDepletionTimestamp = estimatedDepletionTimestamp,
-                    dailyBurnRateBytes = preferences[KEY_DAILY_BURN_RATE_BYTES] ?: 0L,
-                    expirationTimestamp = expirationTimestamp
-                )
-            }
+            TYPE_SUCCESS -> readReading(preferences)
             TYPE_NO_ACTIVE_PROMO -> WidgetState.NoActivePromo
             TYPE_PERMISSION_REQUIRED -> WidgetState.PermissionRequired
-            TYPE_ERROR -> WidgetState.Error(preferences[KEY_ERROR_MESSAGE] ?: "Forecast unavailable", preferences[KEY_LAST_UPDATED] ?: 0L)
+            TYPE_ERROR -> {
+                val checkedAt = preferences[KEY_LAST_UPDATED] ?: 0L
+                val hasReading = checkedAt > 0L && (preferences[KEY_TOTAL_ALLOWANCE_BYTES] ?: 0L) > 0L
+                WidgetState.Error(
+                    message = preferences[KEY_ERROR_MESSAGE] ?: "Forecast unavailable",
+                    lastSuccessfulAt = checkedAt,
+                    lastReading = if (hasReading) readReading(preferences) else null
+                )
+            }
             else -> WidgetState.NoActivePromo
         }
+    }
+
+    private fun readReading(preferences: Preferences): WidgetState.Success {
+        val rawDepletionTime = preferences[KEY_ESTIMATED_DEPLETION_TIMESTAMP]
+        val estimatedDepletionTimestamp = if (rawDepletionTime != null && rawDepletionTime > 0L) rawDepletionTime else null
+        val rawExpirationTime = preferences[KEY_EXPIRATION_TIMESTAMP]
+        val expirationTimestamp = if (rawExpirationTime != null && rawExpirationTime > 0L) rawExpirationTime else null
+        return WidgetState.Success(
+            promoName = preferences[KEY_PROMO_NAME] ?: "Active Promo",
+            simSlot = if (preferences[KEY_SIM_SLOT] == "SIM_2") SimSlot.SIM_2 else SimSlot.SIM_1,
+            remainingBytes = preferences[KEY_REMAINING_BYTES] ?: 0L,
+            totalAllowanceBytes = preferences[KEY_TOTAL_ALLOWANCE_BYTES] ?: 0L,
+            pace = try {
+                BurnPace.valueOf(preferences[KEY_PACE] ?: BurnPace.INSUFFICIENT_DATA.name)
+            } catch (e: Exception) {
+                BurnPace.INSUFFICIENT_DATA
+            },
+            plainLanguageSummary = preferences[KEY_SUMMARY] ?: "",
+            isNoExpiry = preferences[KEY_IS_NO_EXPIRY] ?: true,
+            lastUpdatedMillis = preferences[KEY_LAST_UPDATED] ?: 0L,
+            estimatedDepletionTimestamp = estimatedDepletionTimestamp,
+            dailyBurnRateBytes = preferences[KEY_DAILY_BURN_RATE_BYTES] ?: 0L,
+            expirationTimestamp = expirationTimestamp
+        )
     }
 
     suspend fun saveState(context: Context, id: androidx.glance.GlanceId, state: WidgetState) {
@@ -83,6 +93,8 @@ object WidgetStatePreferences {
                     }
                     is WidgetState.NoActivePromo -> {
                         preferences[KEY_STATE_TYPE] = TYPE_NO_ACTIVE_PROMO
+                        // A later failure must not bring back the balance of a promo that is gone.
+                        preferences.remove(KEY_TOTAL_ALLOWANCE_BYTES)
                     }
                     is WidgetState.PermissionRequired -> {
                         preferences[KEY_STATE_TYPE] = TYPE_PERMISSION_REQUIRED
