@@ -64,6 +64,15 @@ class WidgetPlanTest {
     }
 
     @Test
+    fun `the usual four by two card names the total beside the reading`() {
+        val card = WidgetPlan.of(CARD_4X2, 266f, 233f, fontScale = 1f)
+
+        assertTrue(card.cardShowsTotal("9.8 GB", "of 24.0 GB", "Under pace"))
+        // A longer pace word takes the room, and the total is what gives way.
+        assertFalse(card.cardShowsTotal("23.5 GB", "of 24.0 GB", "Burning fast"))
+    }
+
+    @Test
     fun `a stamp keeps its label by shrinking back towards the design size`() {
         val stamps = listOf("Checked Dec 16, 9:24 PM", "As of Dec 16, 9:24 PM", "Dec 16, 9:24 PM")
         assertEquals(stamps[1], WidgetPlan.of(COMPACT_2X1, 172f, 109f, 1f).pickStamp(stamps))

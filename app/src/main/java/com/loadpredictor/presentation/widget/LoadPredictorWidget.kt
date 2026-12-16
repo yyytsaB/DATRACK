@@ -310,7 +310,7 @@ private fun CardReading(state: WidgetState.Success, plan: WidgetPlan) {
     }
     val balanceWidth = minOf(plan.measure(balance, 25f), plan.contentWidth - plan.measure(pace, 11f) - 8)
     val total = WidgetCopy.total(state)
-    val showTotal = balanceWidth + plan.measure(total, 11f) + plan.measure(pace, 11f) + 14 <= plan.contentWidth
+    val showTotal = plan.cardShowsTotal(balance, total, pace)
 
     Row(
         modifier = GlanceModifier.fillMaxWidth(),

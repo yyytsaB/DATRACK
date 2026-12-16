@@ -45,6 +45,11 @@ internal data class WidgetPlan(
     fun stampSp(text: String, width: Float = contentWidth): Float =
         sp(STAMP_DESIGN) * (width / stampWidth(text)).coerceIn(MIN_SHRINK, 1f)
 
+    /** Whether a card's reading, total and pace share one line. */
+    fun cardShowsTotal(balance: String, total: String, pace: String): Boolean =
+        (measure(balance, 25f) + measure(total, 11f)) * FIGURE_WIDTH_RATIO + measure(pace, 11f) + 14 <=
+            contentWidth
+
     /** Digits and spaces run narrower than prose. */
     private fun stampWidth(text: String): Float = measure(text, STAMP_DESIGN) * STAMP_WIDTH_RATIO
 
@@ -61,6 +66,7 @@ internal data class WidgetPlan(
     companion object {
         private const val GLYPH_WIDTH = 0.58f
         private const val STAMP_WIDTH_RATIO = 0.87f
+        private const val FIGURE_WIDTH_RATIO = 0.85f
         private const val STAMP_DESIGN = 10f
         private const val STAMP_ROW = 15f
         private const val LINE_ROW = 16f
