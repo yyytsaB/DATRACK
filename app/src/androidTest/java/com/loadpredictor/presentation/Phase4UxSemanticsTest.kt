@@ -1,15 +1,19 @@
 package com.loadpredictor.presentation
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loadpredictor.MainScreenContent
 import com.loadpredictor.domain.model.BurnForecast
@@ -18,10 +22,12 @@ import com.loadpredictor.domain.model.BurnPace
 import com.loadpredictor.domain.model.Promo
 import com.loadpredictor.domain.model.SimSlot
 import com.loadpredictor.presentation.alerts.AlertToggleRow
+import com.loadpredictor.presentation.dashboard.HomeQuickActions
 import com.loadpredictor.presentation.history.HistoryEmptyState
 import com.loadpredictor.presentation.promo.PromoEntryDialog
 import com.loadpredictor.presentation.theme.LoadPredictorTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +107,20 @@ class Phase4UxSemanticsTest {
             assertEquals(1, balanceUpdates)
             assertEquals(1, reloads)
         }
+    }
+
+    @Test
+    fun quickActions_stackAtLargeFontSizes() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.3f)) {
+                LoadPredictorTheme { HomeQuickActions(onUpdateBalance = {}, onReloadPromo = {}) }
+            }
+        }
+
+        val balance = composeRule.onNodeWithText("Update balance").getUnclippedBoundsInRoot()
+        val reload = composeRule.onNodeWithText("Reload promo").getUnclippedBoundsInRoot()
+        assertTrue(reload.top >= balance.bottom)
     }
 
     @Test

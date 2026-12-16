@@ -74,7 +74,7 @@ data class ForecastNarrative(
             val spareText = DataFormatter.formatBytes(spare)
             val heavyDayRisk = forecast.depletionEarlyTimestamp?.let { it < expiry } == true
             return ForecastNarrative(
-                lead = "At your current pace",
+                lead = "At this pace",
                 headline = "Lasts until expiry",
                 detail = if (spare < NEGLIGIBLE_SPARE_BYTES) {
                     "Almost nothing would be left on ${DataFormatter.formatDate(expiry, now, timeZone)}."
@@ -106,7 +106,7 @@ data class ForecastNarrative(
                 else "About ${count(daysEarly, "day")} before it expires."
             }
             return ForecastNarrative(
-                lead = "At your current pace, data runs out",
+                lead = "At this pace, data runs out",
                 headline = if (untilDepletion == 0L) "Very soon"
                 else DataFormatter.formatDepletionDateTime(depletion, now, timeZone),
                 detail = detail,

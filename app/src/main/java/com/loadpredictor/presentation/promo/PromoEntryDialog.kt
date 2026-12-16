@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -299,7 +300,11 @@ fun PromoEntryDialog(
                             onClick = { applyPreset(preset) },
                             label = {
                                 val pricePart = preset.illustrativePricePhp?.let { " · ₱$it" }.orEmpty()
-                                Text("${preset.title} (${preset.description}$pricePart)")
+                                // Padding keeps a wrapped label off the chip's border.
+                                Text(
+                                    text = "${preset.title} (${preset.description}$pricePart)",
+                                    modifier = Modifier.padding(vertical = 6.dp)
+                                )
                             },
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }

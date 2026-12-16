@@ -77,7 +77,7 @@ class ForecastNarrativeTest {
             )
         )
 
-        assertEquals("At your current pace, data runs out", result.lead)
+        assertEquals("At this pace, data runs out", result.lead)
         assertEquals("Saturday at 12:00 AM", result.headline)
         assertEquals("About 3 days before it expires.", result.detail)
         assertEquals("Based on your average over recent full days.\nEstimated range: 2–4 days", result.basis)

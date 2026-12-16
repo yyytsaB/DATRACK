@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -663,7 +664,8 @@ fun LiveForecastHeroSection(
                 ) {
                     Text(
                         text = narrative.lead,
-                        style = MaterialTheme.typography.titleSmall,
+                        // Balanced breaking: no lone last word when the badge narrows the line.
+                        style = MaterialTheme.typography.titleSmall.copy(lineBreak = LineBreak.Heading),
                         color = colors.textMedium,
                         modifier = Modifier.weight(1f)
                     )
