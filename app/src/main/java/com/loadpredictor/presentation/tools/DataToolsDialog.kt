@@ -83,7 +83,7 @@ fun DataToolsDialog(
 
     val staged = uiState.stagedBackup
     ToolSheet(
-        title = "Data and support",
+        title = "Settings",
         subtitle = "Appearance, backups and local diagnostics",
         busy = uiState.busy,
         canDismiss = !uiState.isRecoveryRequired,

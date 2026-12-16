@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.tools
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +77,7 @@ internal fun ToolSheet(
                 ) {
                     Text(
                         text = title,
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.textHigh
@@ -142,6 +144,7 @@ internal fun ToolSection(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = title,
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textHigh

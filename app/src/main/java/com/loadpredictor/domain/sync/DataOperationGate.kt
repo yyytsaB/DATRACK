@@ -21,7 +21,7 @@ object DataOperationGate {
     suspend fun <T> exclusive(block:suspend ()->T):T {
         if(currentCoroutineContext()[Key]!=null) return block()
         return mutex.withLock {
-            check(!isRecoveryRequired){"A restore needs recovery. Open Data and support to retry."}
+            check(!isRecoveryRequired){"A restore needs recovery. Open Settings to retry."}
             withContext(Owner()) { block() }
         }
     }

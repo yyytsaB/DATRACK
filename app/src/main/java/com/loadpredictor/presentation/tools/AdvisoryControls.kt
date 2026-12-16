@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.tools
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -135,10 +137,17 @@ private fun AdvisoryDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
+            val notifyEnabled = !uiState.busy && uiState.budgetInput.isNotBlank()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
+                    .heightIn(min = 56.dp)
+                    .toggleable(
+                        value = uiState.dailyNotify,
+                        enabled = notifyEnabled,
+                        role = Role.Switch,
+                        onValueChange = onDailyNotifyChanged
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -155,8 +164,8 @@ private fun AdvisoryDialog(
                 }
                 Switch(
                     checked = uiState.dailyNotify,
-                    onCheckedChange = onDailyNotifyChanged,
-                    enabled = !uiState.busy && uiState.budgetInput.isNotBlank(),
+                    onCheckedChange = null,
+                    enabled = notifyEnabled,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colors.onPrimary,
                         checkedTrackColor = colors.primary,

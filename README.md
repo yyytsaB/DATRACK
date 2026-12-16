@@ -21,8 +21,8 @@ The added tools now use native mint/dark bottom sheets with fixed primary action
 - **History > Data Diary:** select up to 90 recent calendar days clipped to the tracking/expiry period. Load and export the reviewed measured snapshot as CSV with exact bytes, source, scope, timezone, timestamps and partial-day labels. No claimed savings or permanent Android history retention. CSV names are escaped for spreadsheet safety.
 - **Mobile app usage:** uses the same selected window and only mobile network statistics. Buckets are grouped by UID; shared groups and unresolved names are labeled. Device and UID totals are shown separately, including any discrepancy. Only targeted launcher-intent visibility is declared to resolve ordinary app labels; no QUERY_ALL_PACKAGES, SMS or VPN permission.
 
-## Data and support
-Open the small three-dot action on Home.
+## Settings (data and support)
+Open the gear on Home.
 
 - **Export configuration backup:** an unencrypted versioned JSON file saved through Android's system file picker. Format 2 includes promo IDs/configuration, offsets, alert settings, notification milestones, correction history and advisory settings. Format-1 backups remain readable; an older app will reject format 2 rather than partially restoring it. Excludes Android traffic history, forecast caches, work queues and widget IDs. Keep the file private.
 - **Review backup to restore:** validates the complete file (maximum 1 MB / 1000 promos), shows replacement scope, and requires a fresh safety export before explicit replacement. A changed configuration invalidates an older safety copy.

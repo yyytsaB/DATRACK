@@ -13,32 +13,26 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 enum class NavDestination(
     val label: String,
-    val icon: ImageVector,
-    val contentDescription: String
+    val icon: ImageVector
 ) {
     HOME(
         label = "Home",
-        icon = Icons.Default.Home,
-        contentDescription = "Home Dashboard"
+        icon = Icons.Default.Home
     ),
     PROMOS(
         label = "Promos",
-        icon = Icons.Default.SimCard,
-        contentDescription = "Manage Promos"
+        icon = Icons.Default.SimCard
     ),
     HISTORY(
         label = "History",
-        icon = Icons.AutoMirrored.Filled.ShowChart,
-        contentDescription = "Usage History"
+        icon = Icons.AutoMirrored.Filled.ShowChart
     ),
     ALERTS(
         label = "Alerts",
-        icon = Icons.Default.Notifications,
-        contentDescription = "Burn Alerts"
+        icon = Icons.Default.Notifications
     ),
     WIDGETS(
         label = "Widgets",
-        icon = Icons.Default.Widgets,
-        contentDescription = "Widget Gallery"
+        icon = Icons.Default.Widgets
     )
 }

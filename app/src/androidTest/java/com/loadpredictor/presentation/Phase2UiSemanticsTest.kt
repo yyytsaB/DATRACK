@@ -89,7 +89,7 @@ class Phase2UiSemanticsTest {
         }
 
         composeRule.onNodeWithText("DATRACK").assertExists()
-        composeRule.onNodeWithContentDescription("Data and support").assertExists()
+        composeRule.onNodeWithContentDescription("Settings").assertExists()
         composeRule.onNodeWithText("850").assertExists()
         composeRule.onNodeWithText("MB").assertExists()
         composeRule.onNodeWithText("of 24.0 GB").assertExists()
@@ -107,7 +107,7 @@ class Phase2UiSemanticsTest {
         }
 
         composeRule.onNodeWithText("DATRACK").assertExists()
-        composeRule.onNodeWithContentDescription("Data and support").assertExists()
+        composeRule.onNodeWithContentDescription("Settings").assertExists()
         composeRule.onNodeWithText("Set up your promo").assertExists()
     }
 
@@ -123,7 +123,7 @@ class Phase2UiSemanticsTest {
         }
 
         composeRule.onNodeWithText("DATRACK").assertExists()
-        composeRule.onNodeWithContentDescription("Data and support").assertExists()
+        composeRule.onNodeWithContentDescription("Settings").assertExists()
         composeRule.onNodeWithText("Grant Access").assertExists()
         composeRule.onNodeWithText("Datrack", substring = true, ignoreCase = false).assertDoesNotExist()
     }
@@ -208,7 +208,7 @@ class Phase2UiSemanticsTest {
         }
 
         composeRule.onNodeWithText("DATRACK").assertExists()
-        composeRule.onNodeWithContentDescription("Data and support").assertExists()
+        composeRule.onNodeWithContentDescription("Settings").assertExists()
         composeRule.onNodeWithText("4.0").assertExists()
         composeRule.onNodeWithText("GB").assertExists()
         composeRule.onNodeWithText("of 24.0 GB").assertExists()

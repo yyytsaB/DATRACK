@@ -1,5 +1,9 @@
 package com.loadpredictor.presentation.alerts
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
@@ -80,6 +84,7 @@ fun AlertsScreen(
                 title = {
                     Text(
                         text = "Alerts",
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = colors.textHigh
@@ -180,7 +185,7 @@ fun AlertsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(onClickLabel = "Open notification settings") {
                         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         }
@@ -213,7 +218,7 @@ fun AlertsScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "System Settings",
+                        contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -224,7 +229,7 @@ fun AlertsScreen(
 }
 
 @Composable
-private fun AlertToggleRow(
+internal fun AlertToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -235,7 +240,8 @@ private fun AlertToggleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -258,7 +264,7 @@ private fun AlertToggleRow(
 
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.onPrimary,
                 checkedTrackColor = colors.primary,

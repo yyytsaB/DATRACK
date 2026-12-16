@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.dashboard
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ fun DailyUsageTeaserCard(
         ) {
             Text(
                 text = "Daily Usage",
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.textHigh

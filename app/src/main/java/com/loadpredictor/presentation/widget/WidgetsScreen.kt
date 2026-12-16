@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.widget
 
+import androidx.compose.ui.semantics.heading
 import com.loadpredictor.presentation.common.ForecastCopy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -106,6 +107,7 @@ internal fun WidgetsScreenContent(
                 title = {
                     Text(
                         text = "Widgets",
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = colors.textHigh

@@ -1,5 +1,6 @@
 package com.loadpredictor.presentation.promo
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.foundation.BorderStroke
@@ -104,6 +105,7 @@ fun PromoManagementScreen(
                 title = {
                     Text(
                         text = "Promos",
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = colors.textHigh

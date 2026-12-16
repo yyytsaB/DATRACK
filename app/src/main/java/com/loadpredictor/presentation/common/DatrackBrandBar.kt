@@ -8,7 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -160,12 +160,12 @@ fun DatrackTopBar(
                 onClick = onOpenDataTools,
                 modifier = Modifier
                     .size(48.dp)
-                    .semantics { contentDescription = "Data and support" }
+                    .semantics { contentDescription = "Settings" }
             ) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = Icons.Default.Settings,
                     contentDescription = null,
-                    tint = colors.primary
+                    tint = colors.textMedium
                 )
             }
         },

@@ -38,7 +38,7 @@ fun LoadPredictorBottomBar(
                     icon = {
                         Icon(
                             imageVector = destination.icon,
-                            contentDescription = destination.contentDescription,
+                            contentDescription = null,
                             modifier = Modifier.size(22.dp)
                         )
                     },

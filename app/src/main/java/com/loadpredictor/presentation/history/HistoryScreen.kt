@@ -1,5 +1,7 @@
 package com.loadpredictor.presentation.history
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +73,7 @@ fun HistoryScreen(
                 title = {
                     Text(
                         text = "Usage History",
+                        modifier = Modifier.semantics { heading() },
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = colors.textHigh
