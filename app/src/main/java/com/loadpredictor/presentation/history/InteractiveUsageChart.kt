@@ -3,7 +3,6 @@ package com.loadpredictor.presentation.history
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.contentDescription
@@ -62,9 +62,12 @@ fun InteractiveUsageChart(
     buckets: List<UsageBucket>,
     selectedBucketTimestamp: Long?,
     onSelectBucketTimestamp: (Long) -> Unit,
+    averageBytes: Long,
     modifier: Modifier = Modifier
 ) {
     val colors = DatrackTheme.colors
+    // Under 1 MB reads as "0 MB", and a line on the baseline says nothing.
+    val showAverage = averageBytes >= 1_048_576L
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -121,7 +124,6 @@ fun InteractiveUsageChart(
                 }
             } else {
                 val maxBytes = buckets.maxOf { it.totalBytes }.coerceAtLeast(1024L * 1024L)
-                val averageBytes = buckets.map { it.totalBytes }.average()
 
                 // Longer periods scroll, starting at the newest day. A new period starts there again.
                 val scrollState = remember(buckets.size, buckets.first().startTimestamp) {
@@ -136,21 +138,6 @@ fun InteractiveUsageChart(
                             .width(chartWidth)
                             .height(160.dp)
                     ) {
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight()
-                        ) {
-                            val avgY = size.height * (1f - (averageBytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f))
-                            drawLine(
-                                color = colors.chartAverageLine,
-                                start = Offset(0f, avgY),
-                                end = Offset(size.width, avgY),
-                                strokeWidth = 2f,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                            )
-                        }
-
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -187,7 +174,24 @@ fun InteractiveUsageChart(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .fillMaxWidth(),
+                                            .fillMaxWidth()
+                                            // Drawn inside each day's plot area, so it shares the bars'
+                                            // scale and never crosses the day labels.
+                                            .drawBehind {
+                                                if (!showAverage) return@drawBehind
+                                                val y = size.height *
+                                                    (1f - (averageBytes.toFloat() / maxBytes).coerceIn(0f, 1f))
+                                                drawLine(
+                                                    color = colors.chartAverageLine,
+                                                    start = Offset(0f, y),
+                                                    end = Offset(size.width, y),
+                                                    strokeWidth = 1.dp.toPx(),
+                                                    pathEffect = PathEffect.dashPathEffect(
+                                                        floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
+                                                        index * size.width
+                                                    )
+                                                )
+                                            },
                                         contentAlignment = Alignment.BottomCenter
                                     ) {
                                         if (animatedHeightFraction > 0f) {
@@ -223,7 +227,7 @@ fun InteractiveUsageChart(
                 }
             }
 
-            if (buckets.isNotEmpty()) {
+            if (buckets.isNotEmpty() && showAverage) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -236,7 +240,7 @@ fun InteractiveUsageChart(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Dashed line shows the average daily burn rate.",
+                        text = "Dashed line marks the daily average above.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textLow
                     )

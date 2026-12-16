@@ -45,6 +45,10 @@ data class HistoryUiState(
         return (targetBuckets.map { it.totalBytes }.average()).toLong()
     }
 
+    /** Says which days the average covers: it leaves today out once there is a finished day. */
+    fun dailyAverageLabel(now: Long): String =
+        if (dailyBuckets.any { it.isCompletedDay(now) }) "Avg before today" else "Daily avg"
+
     val peakDayBucket: UsageBucket?
         get() = dailyBuckets.maxByOrNull { it.totalBytes }
 

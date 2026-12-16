@@ -23,11 +23,13 @@ fun HistoryMetricsRow(
     dailyAverageBytes: Long,
     peakDayBytes: Long,
     peakDayTimestamp: Long?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    averageLabel: String = "Daily avg"
 ) {
     val colors = DatrackTheme.colors
     val totalBurntText = DataFormatter.formatBytes(totalBurntBytes)
-    val dailyAvgText = if (totalBurntBytes <= 0 || dailyAverageBytes <= 0) "—" else DataFormatter.formatBytes(dailyAverageBytes)
+    // With usage on record, a zero average is a real zero (quiet full days), not a missing value.
+    val dailyAvgText = if (totalBurntBytes <= 0) "—" else DataFormatter.formatBytes(dailyAverageBytes)
     val peakDayText = if (peakDayBytes <= 0) "—" else DataFormatter.formatBytes(peakDayBytes)
 
     FlowRow(
@@ -37,7 +39,7 @@ fun HistoryMetricsRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Daily avg  ",
+                text = "$averageLabel  ",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
                 color = colors.textMedium

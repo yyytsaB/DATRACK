@@ -74,7 +74,8 @@ fun DashboardStatChips(
         ) {
             StatReadoutCell(
                 value = dailyAvgText,
-                label = "Daily avg",
+                // The rate the forecast runs on, not the History screen's average of past days.
+                label = "Daily pace",
                 modifier = Modifier.weight(1f)
             )
             VerticalDivider(

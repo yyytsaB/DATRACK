@@ -197,7 +197,8 @@ class Phase4UxSemanticsTest {
                     InteractiveUsageChart(
                         buckets = buckets(),
                         selectedBucketTimestamp = null,
-                        onSelectBucketTimestamp = {}
+                        onSelectBucketTimestamp = {},
+                        averageBytes = 1024L * 1024L
                     )
                 }
             }

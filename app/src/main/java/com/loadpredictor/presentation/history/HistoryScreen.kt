@@ -149,6 +149,7 @@ fun HistoryScreen(
                         HistoryMetricsRow(
                             totalBurntBytes = uiState.totalBurntBytes,
                             dailyAverageBytes = uiState.dailyAverageBytes,
+                            averageLabel = uiState.dailyAverageLabel(System.currentTimeMillis()),
                             peakDayBytes = peakBucket?.totalBytes ?: 0L,
                             peakDayTimestamp = peakBucket?.startTimestamp
                         )
@@ -174,7 +175,8 @@ fun HistoryScreen(
                     InteractiveUsageChart(
                         buckets = uiState.dailyBuckets,
                         selectedBucketTimestamp = uiState.selectedBucketTimestamp,
-                        onSelectBucketTimestamp = { viewModel.selectBucket(it) }
+                        onSelectBucketTimestamp = { viewModel.selectBucket(it) },
+                        averageBytes = uiState.dailyAverageBytes
                     )
                 }
 
